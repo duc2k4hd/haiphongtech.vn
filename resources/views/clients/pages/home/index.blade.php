@@ -251,46 +251,53 @@
                     </header>
                     <div class="misutech_home_catalog_grid">
                         @foreach ($section->products as $product)
+                            @php
+                                $productUrl = \App\Support\WpUrl::productUrl($product->slug);
+                            @endphp
                             <article class="misutech_home_product_card" data-product-name="{{ strtolower($product->name) }}">
-                                <button class="misutech_home_product_favorite" type="button"
-                                    aria-label="Thêm {{ $product->name }} vào yêu thích">
-                                    ♡
-                                </button>
-                                @if ($product->sale_price && $product->price > 0)
-                                    <span
-                                        class="misutech_home_product_badge">-{{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%</span>
-                                @endif
                                 <div class="misutech_home_product_image">
-                                    <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}">
+                                    @if ($product->sale_price && $product->price > 0)
+                                        <span class="misutech_home_product_badge">-{{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%</span>
+                                    @endif
+
+                                    <a href="{{ $productUrl }}" class="misutech_home_product_img_link" title="{{ $product->name }}">
                                         <img src="{{ $product->thumbnail_url ?? asset('clients/imgs/no-image.webp') }}"
                                             alt="{{ $product->name ?? 'Sản phẩm' }}"
-                                            width="260"
-                                            height="260"
+                                            width="320"
+                                            height="320"
                                             loading="lazy"
                                             decoding="async"
                                             onerror="this.onerror=null;this.src='{{ asset('clients/imgs/no-image.webp') }}';" />
                                     </a>
-                                </div>
-                                <h3 class="misutech_home_product_name">
-                                    <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}"
-                                        style="color:inherit;text-decoration:none;">{{ $product->name }}</a>
-                                </h3>
-                                <div class="misutech_home_product_price_row">
-                                    <div>
-                                        <strong
-                                            class="misutech_home_product_price">{{ number_format($product->sale_price ?? $product->price, 0, ',', '.') }}
-                                            VNĐ</strong>
-                                        @if ($product->sale_price)
-                                            <del class="misutech_home_product_old_price">{{ number_format($product->price, 0, ',', '.') }}
-                                                VNĐ</del>
-                                        @endif
-                                    </div>
+
+                                    <button class="misutech_home_product_favorite" type="button"
+                                        title="Yêu thích"
+                                        aria-label="Thêm {{ $product->name }} vào yêu thích">
+                                        ♡
+                                    </button>
+
                                     <button class="misutech_home_add_cart" type="button" data-cart
                                         data-product-id="{{ $product->id }}"
                                         data-product="{{ $product->name }}"
                                         aria-label="Thêm {{ $product->name }} vào giỏ hàng">
-                                        +
+                                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="9" cy="21" r="1"></circle>
+                                            <circle cx="20" cy="21" r="1"></circle>
+                                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                        </svg>
+                                        <span>Thêm vào giỏ hàng</span>
                                     </button>
+                                </div>
+
+                                <h3 class="misutech_home_product_name">
+                                    <a href="{{ $productUrl }}" class="misutech_home_product_name_link" title="{{ $product->name }}">{{ $product->name }}</a>
+                                </h3>
+
+                                <div class="misutech_home_product_price_row">
+                                    <strong class="misutech_home_product_price">{{ number_format($product->sale_price ?? $product->price, 0, ',', '.') }} VNĐ</strong>
+                                    @if ($product->sale_price)
+                                        <del class="misutech_home_product_old_price">{{ number_format($product->price, 0, ',', '.') }} VNĐ</del>
+                                    @endif
                                 </div>
                             </article>
                         @endforeach
