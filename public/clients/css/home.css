@@ -2,10 +2,18 @@
     padding: 14px 0 16px;
     background: var(--misutech_home_soft);
 }
+.misutech_home_hero .misutech_home_container,
+.misutech_home_catalog_section .misutech_home_container,
+.misutech_home_partners .misutech_home_container,
+.misutech_home_content_area .misutech_home_container,
+.misutech_home_service_bar .misutech_home_container {
+    width: min(1380px, calc(100% - 32px));
+    margin-inline: auto;
+}
 .misutech_home_hero_grid {
     display: grid;
-    grid-template-columns: 255px minmax(0, 1fr) 250px;
-    gap: 12px;
+    grid-template-columns: 255px minmax(0, 1fr) 290px;
+    gap: 14px;
     position: relative;
 }
 .misutech_home_hero_grid .misutech_home_category_menu {
@@ -16,7 +24,7 @@
     right: auto !important;
     top: 0 !important;
     bottom: 0 !important;
-    width: calc(1120px - 255px) !important;
+    width: calc(min(1380px, calc(100vw - 32px)) - 255px) !important;
     height: 100% !important;
     max-height: 100% !important;
     overflow: hidden;
