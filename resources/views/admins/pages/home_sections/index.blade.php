@@ -232,6 +232,222 @@
         object-fit: cover;
         display: block;
     }
+    /* Searchable Hierarchical Category Dropdown */
+    .hcs-cat-select {
+        position: relative;
+    }
+    .hcs-cat-trigger {
+        width: 100%;
+        min-height: 38px;
+        padding: 6px 34px 6px 12px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .hcs-cat-trigger:hover {
+        border-color: #94a3b8;
+    }
+    .hcs-cat-select.is-open .hcs-cat-trigger {
+        border-color: #1e73be;
+        box-shadow: 0 0 0 3px rgba(30, 115, 190, 0.12);
+    }
+    .hcs-cat-trigger-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+    }
+    .hcs-cat-trigger-main {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .hcs-cat-trigger-main.is-placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+    .hcs-cat-trigger-sub {
+        font-size: 11px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .hcs-cat-caret {
+        position: absolute;
+        right: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 16px;
+        pointer-events: none;
+        transition: transform 0.15s ease;
+    }
+    .hcs-cat-select.is-open .hcs-cat-caret {
+        transform: translateY(-50%) rotate(180deg);
+        color: #1e73be;
+    }
+    .hcs-cat-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        z-index: 1090;
+        display: none;
+        overflow: hidden;
+    }
+    .hcs-cat-select.is-open .hcs-cat-dropdown {
+        display: block;
+    }
+    .hcs-cat-search-wrap {
+        padding: 8px 10px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        position: relative;
+    }
+    .hcs-cat-search-wrap i {
+        position: absolute;
+        left: 19px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 16px;
+        pointer-events: none;
+    }
+    .hcs-cat-search-input {
+        width: 100%;
+        height: 34px;
+        padding: 4px 10px 4px 32px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 13px;
+        color: #0f172a;
+        background: #ffffff;
+        outline: none;
+    }
+    .hcs-cat-search-input:focus {
+        border-color: #1e73be;
+        box-shadow: 0 0 0 2px rgba(30, 115, 190, 0.12);
+    }
+    .hcs-cat-options {
+        max-height: 290px;
+        overflow-y: auto;
+        padding: 6px;
+    }
+    .hcs-cat-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background 0.12s ease;
+        margin-bottom: 1px;
+    }
+    .hcs-cat-option:hover {
+        background: #f1f5f9;
+    }
+    .hcs-cat-option.is-selected {
+        background: #e8f2fc;
+        color: #0b4f8a;
+    }
+    .hcs-cat-option-left {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+    }
+    .hcs-cat-branch {
+        color: #94a3b8;
+        font-family: monospace;
+        font-size: 12px;
+        line-height: 1.4;
+        flex-shrink: 0;
+        user-select: none;
+    }
+    .hcs-cat-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #1e73be;
+        margin-top: 6px;
+        flex-shrink: 0;
+    }
+    .hcs-cat-opt-body {
+        min-width: 0;
+        flex: 1;
+    }
+    .hcs-cat-opt-name {
+        font-size: 13px;
+        line-height: 1.35;
+        color: #334155;
+        word-break: break-word;
+    }
+    .hcs-cat-option.depth-0 {
+        background: #fafcff;
+        border-top: 1px solid #f1f5f9;
+        margin-top: 3px;
+    }
+    .hcs-cat-option.depth-0:first-child {
+        margin-top: 0;
+        border-top: none;
+    }
+    .hcs-cat-option.depth-0 .hcs-cat-opt-name {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 13.5px;
+    }
+    .hcs-cat-option.depth-1 .hcs-cat-opt-name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .hcs-cat-option.depth-2 .hcs-cat-opt-name,
+    .hcs-cat-option.depth-3 .hcs-cat-opt-name {
+        font-weight: 400;
+        color: #475569;
+        font-size: 12.5px;
+    }
+    .hcs-cat-option.is-selected .hcs-cat-opt-name {
+        color: #0b4f8a;
+        font-weight: 700;
+    }
+    .hcs-cat-opt-path {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .hcs-cat-check {
+        color: #1e73be;
+        font-weight: 700;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+    .hcs-cat-empty {
+        text-align: center;
+        padding: 20px 12px;
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
     @media (max-width: 991px) {
         .hcs-section-card {
             grid-template-columns: 1fr;
@@ -292,12 +508,26 @@
                     <div class="row">
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold">Danh mục sản phẩm <span class="text-danger">*</span></label>
-                            <select id="hcsCategoryId" name="category_id" class="form-control" required onchange="onCategoryChanged()">
-                                <option value="">-- Chọn danh mục --</option>
-                                @foreach($categoryOptions as $cat)
-                                    <option value="{{ $cat['id'] }}">{{ $cat['label'] }}</option>
-                                @endforeach
-                            </select>
+                            <input type="hidden" id="hcsCategoryId" name="category_id" value="" required>
+                            <div class="hcs-cat-select" id="hcsCatSelect">
+                                <button type="button" class="hcs-cat-trigger" id="hcsCatTrigger" onclick="toggleCategoryDropdown()">
+                                    <span class="hcs-cat-trigger-text">
+                                        <span class="hcs-cat-trigger-main is-placeholder" id="hcsCatTriggerMain">-- Chọn danh mục sản phẩm --</span>
+                                        <span class="hcs-cat-trigger-sub" id="hcsCatTriggerSub" style="display: none;"></span>
+                                    </span>
+                                    <i class="mdi mdi-chevron-down hcs-cat-caret"></i>
+                                </button>
+                                <div class="hcs-cat-dropdown" id="hcsCatDropdown">
+                                    <div class="hcs-cat-search-wrap">
+                                        <i class="mdi mdi-magnify"></i>
+                                        <input type="text" id="hcsCatSearchInput" class="hcs-cat-search-input"
+                                            placeholder="Tìm nhanh danh mục (có dấu hoặc không dấu)..."
+                                            autocomplete="off"
+                                            oninput="renderCategoryOptions(this.value)">
+                                    </div>
+                                    <div class="hcs-cat-options" id="hcsCatOptions"></div>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-4 form-group">
                             <label class="font-weight-bold">Tiêu đề hiển thị (tùy chọn)</label>
@@ -426,12 +656,126 @@
     };
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
+    const HCS_CATEGORY_OPTIONS = @json($categoryOptions->values());
+
     let sectionsCache = [];
     let selectedProducts = [];
     let searchTimer = null;
 
+    function normalizeVi(str) {
+        return String(str ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'D')
+            .toLowerCase()
+            .trim();
+    }
+
+    function toggleCategoryDropdown(forceOpen = null) {
+        const box = document.getElementById('hcsCatSelect');
+        const shouldOpen = forceOpen !== null ? forceOpen : !box.classList.contains('is-open');
+        box.classList.toggle('is-open', shouldOpen);
+        if (shouldOpen) {
+            const searchInput = document.getElementById('hcsCatSearchInput');
+            searchInput.value = '';
+            renderCategoryOptions('');
+            setTimeout(() => searchInput.focus(), 30);
+        }
+    }
+
+    function setCategorySelection(catId, triggerSearch = false) {
+        const hiddenInput = document.getElementById('hcsCategoryId');
+        const mainEl = document.getElementById('hcsCatTriggerMain');
+        const subEl = document.getElementById('hcsCatTriggerSub');
+        const found = HCS_CATEGORY_OPTIONS.find(c => Number(c.id) === Number(catId));
+
+        if (found) {
+            hiddenInput.value = found.id;
+            mainEl.textContent = found.name;
+            mainEl.classList.remove('is-placeholder');
+            if (found.parent_path) {
+                subEl.textContent = found.parent_path;
+                subEl.style.display = 'block';
+            } else {
+                subEl.textContent = '';
+                subEl.style.display = 'none';
+            }
+        } else {
+            hiddenInput.value = '';
+            mainEl.textContent = '-- Chọn danh mục sản phẩm --';
+            mainEl.classList.add('is-placeholder');
+            subEl.textContent = '';
+            subEl.style.display = 'none';
+        }
+
+        toggleCategoryDropdown(false);
+        if (triggerSearch) {
+            onCategoryChanged();
+        }
+    }
+
+    function renderCategoryOptions(keyword = '') {
+        const container = document.getElementById('hcsCatOptions');
+        const selectedId = Number(document.getElementById('hcsCategoryId').value || 0);
+        const normKw = normalizeVi(keyword);
+
+        const filtered = normKw
+            ? HCS_CATEGORY_OPTIONS.filter(c => normalizeVi(c.name).includes(normKw) || normalizeVi(c.label).includes(normKw))
+            : HCS_CATEGORY_OPTIONS;
+
+        if (!filtered.length) {
+            container.innerHTML = `<div class="hcs-cat-empty">Không tìm thấy danh mục phù hợp với "${escapeHtml(keyword)}"</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(c => {
+            const isSelected = Number(c.id) === selectedId;
+            const depth = normKw ? 0 : Math.min(Number(c.depth || 0), 4);
+            const indentPx = normKw ? 0 : depth * 18;
+            const prefixHtml = normKw
+                ? `<span class="hcs-cat-dot"></span>`
+                : (depth === 0
+                    ? `<span class="hcs-cat-dot"></span>`
+                    : `<span class="hcs-cat-branch">└─</span>`);
+            const pathHtml = (normKw && c.parent_path)
+                ? `<div class="hcs-cat-opt-path">${escapeHtml(c.parent_path)}</div>`
+                : '';
+
+            return `
+                <div class="hcs-cat-option depth-${normKw ? 1 : depth} ${isSelected ? 'is-selected' : ''}"
+                    style="padding-left: ${10 + indentPx}px;"
+                    onclick="setCategorySelection(${c.id}, true)">
+                    <div class="hcs-cat-option-left">
+                        ${prefixHtml}
+                        <div class="hcs-cat-opt-body">
+                            <div class="hcs-cat-opt-name">${escapeHtml(c.name)}</div>
+                            ${pathHtml}
+                        </div>
+                    </div>
+                    ${isSelected ? '<span class="hcs-cat-check">✓</span>' : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    document.addEventListener('click', (e) => {
+        const box = document.getElementById('hcsCatSelect');
+        if (box && !box.contains(e.target)) {
+            box.classList.remove('is-open');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const box = document.getElementById('hcsCatSelect');
+            if (box) box.classList.remove('is-open');
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
         loadSections();
+        renderCategoryOptions('');
     });
 
     async function loadSections() {
@@ -531,6 +875,7 @@
     function openSectionModal() {
         document.getElementById('hcsForm').reset();
         document.getElementById('hcsId').value = '';
+        setCategorySelection('', false);
         document.getElementById('hcsRemoveBanner').value = '0';
         document.getElementById('hcsModalTitle').textContent = 'Thêm khối danh mục trang chủ';
         document.getElementById('hcsIsActive').checked = true;
@@ -555,7 +900,7 @@
             document.getElementById('hcsId').value = sec.id;
             document.getElementById('hcsRemoveBanner').value = '0';
             document.getElementById('hcsModalTitle').textContent = 'Chỉnh sửa khối danh mục trang chủ';
-            document.getElementById('hcsCategoryId').value = sec.category_id;
+            setCategorySelection(sec.category_id, false);
             document.getElementById('hcsTitle').value = sec.title || '';
             document.getElementById('hcsProductLimit').value = sec.product_limit || 10;
             document.getElementById('hcsIsActive').checked = !!sec.is_active;
@@ -718,6 +1063,11 @@
 
     async function saveSection(e) {
         e.preventDefault();
+        if (!document.getElementById('hcsCategoryId').value) {
+            toastr.warning('Vui lòng chọn danh mục sản phẩm');
+            toggleCategoryDropdown(true);
+            return;
+        }
         const btn = document.getElementById('hcsSubmitBtn');
         btn.disabled = true;
 

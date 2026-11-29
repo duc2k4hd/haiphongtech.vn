@@ -18,29 +18,50 @@ class HomeSectionController extends Controller
         $categories = Category::where('type', 'product')
             ->where('status', 'active')
             ->select(['id', 'name', 'slug', 'parent_id', 'position'])
-            ->orderBy('parent_id', 'asc')
             ->orderBy('position', 'asc')
             ->orderBy('name', 'asc')
             ->get();
 
-        // Build hierarchical display labels for easy selection
-        $byId = $categories->keyBy('id');
-        $categoryOptions = $categories->map(function ($cat) use ($byId) {
-            $parts = [$cat->name];
-            $parentId = $cat->parent_id;
-            $guard = 0;
-            while ($parentId && isset($byId[$parentId]) && $guard < 5) {
-                array_unshift($parts, $byId[$parentId]->name);
-                $parentId = $byId[$parentId]->parent_id;
-                $guard++;
+        // Nhóm theo parent_id và duyệt DFS để giữ đúng thứ tự phân cấp cây cha -> con -> cháu
+        $byParent = $categories->groupBy(fn ($c) => $c->parent_id ?: 0);
+        $categoryOptions = collect();
+
+        $traverse = function (int $parentId, int $depth, array $ancestors) use (&$traverse, &$byParent, &$categoryOptions) {
+            if (!$byParent->has($parentId)) {
+                return;
             }
-            return [
-                'id' => $cat->id,
-                'name' => $cat->name,
-                'label' => implode(' › ', $parts),
-                'slug' => $cat->slug,
-            ];
-        })->sortBy('label')->values();
+            foreach ($byParent->get($parentId) as $cat) {
+                $pathParts = array_merge($ancestors, [$cat->name]);
+                $categoryOptions->push([
+                    'id' => $cat->id,
+                    'name' => $cat->name,
+                    'parent_id' => $cat->parent_id,
+                    'depth' => $depth,
+                    'parent_path' => implode(' › ', $ancestors),
+                    'label' => implode(' › ', $pathParts),
+                    'slug' => $cat->slug,
+                ]);
+                $traverse($cat->id, $depth + 1, $pathParts);
+            }
+        };
+
+        $traverse(0, 0, []);
+
+        // Đảm bảo không sót danh mục mồ côi (nếu parent bị inactive/xóa)
+        $visitedIds = $categoryOptions->pluck('id')->flip();
+        foreach ($categories as $cat) {
+            if (!$visitedIds->has($cat->id)) {
+                $categoryOptions->push([
+                    'id' => $cat->id,
+                    'name' => $cat->name,
+                    'parent_id' => $cat->parent_id,
+                    'depth' => 0,
+                    'parent_path' => '',
+                    'label' => $cat->name,
+                    'slug' => $cat->slug,
+                ]);
+            }
+        }
 
         return view('admins.pages.home_sections.index', compact('categoryOptions'));
     }
