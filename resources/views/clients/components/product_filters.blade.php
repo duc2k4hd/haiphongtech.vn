@@ -260,19 +260,44 @@
                    aria-label="Tìm thương hiệu">
         </div>
 
-        <div class="misutech_brand_checkbox_grid" data-searchable-brand-grid>
+        <div class="misutech_modal_brand_tiles_grid" data-searchable-brand-grid>
             @foreach($brandList as $b)
                 @php
                     $isSelected = in_array($b->slug, $selectedBrands);
+                    $modalLogoUrl = '';
+                    $rawModalLogo = trim((string) ($b->logo ?? ''));
+                    if ($rawModalLogo !== '') {
+                        if (Str::startsWith($rawModalLogo, ['http://', 'https://', '/'])) {
+                            $modalLogoUrl = $rawModalLogo;
+                        } elseif (Str::startsWith($rawModalLogo, ['wp-content/', 'storage/'])) {
+                            $modalLogoUrl = '/' . ltrim($rawModalLogo, '/');
+                        } elseif (Str::startsWith($rawModalLogo, 'clients/imgs/brands/')) {
+                            $modalLogoUrl = '/storage/' . ltrim($rawModalLogo, '/');
+                        } else {
+                            $modalLogoUrl = '/storage/clients/imgs/brands/' . ltrim($rawModalLogo, '/');
+                        }
+                    }
                 @endphp
-                <label class="misutech_filter_check_item misutech_brand_check_item" data-brand-name="{{ Str::lower($b->name) }}">
-                    <input type="checkbox" 
-                           class="misutech_brand_cb" 
-                           name="brand[]" 
-                           value="{{ $b->slug }}" 
+                <label class="misutech_modal_brand_tile misutech_brand_check_item {{ $isSelected ? 'is_active' : '' }}"
+                       data-brand-name="{{ Str::lower($b->name) }}"
+                       title="{{ $b->name }}">
+                    <input type="checkbox"
+                           class="misutech_brand_cb"
+                           name="brand[]"
+                           value="{{ $b->slug }}"
                            {{ $isSelected ? 'checked' : '' }}>
-                    <span class="misutech_custom_box"></span>
-                    <span class="misutech_check_text">{{ $b->name }}</span>
+                    @if($modalLogoUrl !== '')
+                        <img src="{{ $modalLogoUrl }}"
+                             alt="{{ $b->name }}"
+                             loading="lazy"
+                             decoding="async"
+                             class="misutech_modal_brand_logo"
+                             onerror="this.dataset.fallbackApplied='1';this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-block';}">
+                        <span class="misutech_modal_brand_text" style="display: none;">{{ $b->name }}</span>
+                    @else
+                        <span class="misutech_modal_brand_text">{{ $b->name }}</span>
+                    @endif
+                    <span class="misutech_modal_brand_check">✓</span>
                 </label>
             @endforeach
         </div>
