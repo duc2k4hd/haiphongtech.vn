@@ -114,7 +114,7 @@
     }
     .hcs-banner-preview-box {
         width: 100%;
-        aspect-ratio: 16 / 9;
+        aspect-ratio: 19 / 6;
         border-radius: 6px;
         overflow: hidden;
         border: 1px solid #e2e8f0;
@@ -214,7 +214,7 @@
     }
     .hcs-modal-banner-preview {
         width: 100%;
-        aspect-ratio: 16 / 9;
+        aspect-ratio: 19 / 6;
         border: 2px dashed #cbd5e1;
         border-radius: 8px;
         background: #f8fafc;
@@ -254,7 +254,7 @@
                 <i class="mdi mdi-view-quilt text-primary mr-1"></i> Cấu hình Danh mục & Banner Trang chủ
             </h4>
             <p class="mb-0 text-muted" style="font-size: 13px;">
-                Chọn danh mục hiển thị, sắp xếp thứ tự, chọn đích danh sản phẩm xuất hiện và cài banner riêng tỷ lệ 16/9 full width dưới mỗi danh mục.
+                Chọn danh mục hiển thị, sắp xếp thứ tự, chọn đích danh sản phẩm xuất hiện và cài banner riêng tỷ lệ 19/6 full width dưới mỗi danh mục.
             </p>
         </div>
         <div class="d-flex align-items-center" style="gap: 8px;">
@@ -316,7 +316,7 @@
                         </div>
                         <div class="custom-control custom-switch">
                             <input type="checkbox" class="custom-control-input" id="hcsShowBanner" checked>
-                            <label class="custom-control-label font-weight-bold" for="hcsShowBanner">Hiển thị Banner 16/9 bên dưới</label>
+                            <label class="custom-control-label font-weight-bold" for="hcsShowBanner">Hiển thị Banner 19/6 bên dưới</label>
                         </div>
                     </div>
 
@@ -367,13 +367,13 @@
 
                     <hr>
 
-                    {{-- Banner 16/9 Full Width --}}
+                    {{-- Banner 19/6 Full Width --}}
                     <div>
-                        <h6 class="font-weight-bold mb-2 text-dark">Banner riêng bên dưới danh mục (Tỷ lệ 16/9 - Full Width)</h6>
+                        <h6 class="font-weight-bold mb-2 text-dark">Banner riêng bên dưới danh mục (Tỷ lệ 19/6 - Full Width)</h6>
                         <div class="row align-items-start">
                             <div class="col-md-6 mb-2">
                                 <div class="hcs-modal-banner-preview" id="hcsBannerPreview" onclick="document.getElementById('hcsBannerFile').click()">
-                                    <span>Nhấn để chọn ảnh Banner (khuyên dùng tỷ lệ 16:9, VD: 1920x1080)</span>
+                                    <span>Nhấn để chọn ảnh Banner (khuyên dùng tỷ lệ 19:6, VD: 1900x600)</span>
                                 </div>
                                 <input type="file" id="hcsBannerFile" name="banner_file" accept="image/*" style="display: none;" onchange="previewBannerFile(this)">
                                 <div class="mt-2 d-flex" style="gap: 8px;">
@@ -484,8 +484,8 @@
 
             const bannerHtml = sec.banner_url
                 ? `<img src="${escapeHtml(sec.banner_url)}" alt="">
-                   <span class="hcs-banner-badge ${sec.show_banner ? 'badge-success' : 'badge-secondary'}">${sec.show_banner ? '16:9 Bật' : 'Đang ẩn'}</span>`
-                : `<span>Chưa cài banner 16/9</span>`;
+                   <span class="hcs-banner-badge ${sec.show_banner ? 'badge-success' : 'badge-secondary'}">${sec.show_banner ? '19:6 Bật' : 'Đang ẩn'}</span>`
+                : `<span>Chưa cài banner 19/6</span>`;
 
             return `
                 <div class="hcs-section-card ${sec.is_active ? '' : 'is-inactive'}">
@@ -537,7 +537,7 @@
         document.getElementById('hcsShowBanner').checked = true;
         document.getElementById('hcsProductLimit').value = 10;
         document.getElementById('hcsOnlyInCategory').checked = true;
-        document.getElementById('hcsBannerPreview').innerHTML = '<span>Nhấn để chọn ảnh Banner (khuyên dùng tỷ lệ 16:9, VD: 1920x1080)</span>';
+        document.getElementById('hcsBannerPreview').innerHTML = '<span>Nhấn để chọn ảnh Banner (khuyên dùng tỷ lệ 19:6, VD: 1900x600)</span>';
         selectedProducts = [];
         renderSelectedProducts();
         document.getElementById('hcsSearchResults').innerHTML = '<div class="text-center text-muted py-4">Chọn danh mục hoặc nhập từ khóa để tìm sản phẩm</div>';
@@ -567,7 +567,7 @@
             if (sec.banner_url) {
                 document.getElementById('hcsBannerPreview').innerHTML = `<img src="${escapeHtml(sec.banner_url)}" alt="">`;
             } else {
-                document.getElementById('hcsBannerPreview').innerHTML = '<span>Nhấn để chọn ảnh Banner (khuyên dùng tỷ lệ 16:9, VD: 1920x1080)</span>';
+                document.getElementById('hcsBannerPreview').innerHTML = '<span>Nhấn để chọn ảnh Banner (khuyên dùng tỷ lệ 19:6, VD: 1900x600)</span>';
             }
 
             selectedProducts = sec.selected_products || [];
