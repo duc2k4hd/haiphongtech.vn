@@ -32,8 +32,8 @@
 }
 
 .misutech_catalog_container {
-    width: min(1120px, calc(100% - 32px)) !important;
-    max-width: 1120px !important;
+    width: min(1380px, calc(100% - 32px)) !important;
+    max-width: 1380px !important;
     margin-left: auto !important;
     margin-right: auto !important;
     box-sizing: border-box !important;

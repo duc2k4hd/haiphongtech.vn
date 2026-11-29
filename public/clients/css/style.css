@@ -187,7 +187,7 @@ a {
 }
 
 .misutech_home_container {
-    width: min(1120px, calc(100% - 32px));
+    width: min(1380px, calc(100% - 32px));
     margin-inline: auto;
 }
 
