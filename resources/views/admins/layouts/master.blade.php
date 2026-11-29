@@ -261,6 +261,7 @@
                     <li><a href="{{ route('admin.products.index') }}" aria-expanded="false"><i class="mdi mdi-store"></i><span class="nav-text">Quản lý Sản phẩm</span></a></li>
 
                     <li class="nav-label">Nội Dung & Truyền Thông</li>
+                    <li><a href="{{ route('admin.home_sections.index') }}" aria-expanded="false"><i class="mdi mdi-view-quilt"></i><span class="nav-text">Cấu hình Trang chủ</span></a></li>
                     <li><a href="{{ route('admin.posts.index') }}" aria-expanded="false"><i class="mdi mdi-newspaper"></i><span class="nav-text">Quản lý Bài viết</span></a></li>
                     <li><a href="{{ route('admin.banners.index') }}" aria-expanded="false"><i class="mdi mdi-image-multiple"></i><span class="nav-text">Quản lý Banner</span></a></li>
                     <li><a href="{{ route('admin.media.index') }}" aria-expanded="false"><i class="mdi mdi-folder-multiple-image"></i><span class="nav-text">Quản lý Media</span></a></li>

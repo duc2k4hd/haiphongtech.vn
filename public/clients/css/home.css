@@ -291,6 +291,33 @@
     display: none !important;
 }
 
+/* Banner riêng full width tỷ lệ 16/9 dưới mỗi danh mục trang chủ */
+.misutech_home_section_banner_full {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #f8fafc;
+    overflow: hidden;
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 540px;
+}
+.misutech_home_section_banner_link {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+.misutech_home_section_banner_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+a.misutech_home_section_banner_link:hover .misutech_home_section_banner_img {
+    transform: scale(1.015);
+}
+
 .misutech_home_promo_bands {
     padding: 20px 0 24px;
 }

@@ -127,6 +127,7 @@ class AppServiceProvider extends ServiceProvider
         Product::saved(function ($product) {
             Cache::forget('home_category_sections_map');
             Cache::forget('home_category_sections_map_v2');
+            Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
             Cache::forget('shop_sidebar_categories');
             Cache::forget('shop_filter_brands');
@@ -149,6 +150,7 @@ class AppServiceProvider extends ServiceProvider
         Product::deleted(function ($product) {
             Cache::forget('home_category_sections_map');
             Cache::forget('home_category_sections_map_v2');
+            Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
             Cache::forget('shop_sidebar_categories');
             Cache::forget('shop_filter_brands');
@@ -173,8 +175,10 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('global_shared_view_data_v2');
             Cache::forget('home_category_sections_map');
             Cache::forget('home_category_sections_map_v2');
+            Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
             Cache::forget('home_blog_sections_map');
+            Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('shop_sidebar_categories');
             Cache::forget('blog_sidebar_categories');
             Cache::forget('category_descendants_map_product');
@@ -186,8 +190,10 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('global_shared_view_data_v2');
             Cache::forget('home_category_sections_map');
             Cache::forget('home_category_sections_map_v2');
+            Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
             Cache::forget('home_blog_sections_map');
+            Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('shop_sidebar_categories');
             Cache::forget('blog_sidebar_categories');
             Cache::forget('category_descendants_map_product');
@@ -219,6 +225,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Media::saved(function () {
+            Cache::forget('home_category_sections_payload_v3');
+            Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('document_filter_brands');
             Cache::forget('document_filter_categories');
             Cache::forget('document_total_count');
@@ -227,6 +235,8 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Media::deleted(function () {
+            Cache::forget('home_category_sections_payload_v3');
+            Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('document_filter_brands');
             Cache::forget('document_filter_categories');
             Cache::forget('document_total_count');
@@ -239,23 +249,27 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('global_shared_view_data_v2');
             Cache::forget('home_banners_grouped');
             Cache::forget('home_banners_grouped_v1');
+            Cache::forget('home_banners_grouped_v2');
             Cache::forget('global_banners');
         });
         Banner::deleted(function () {
             Cache::forget('global_shared_view_data_v2');
             Cache::forget('home_banners_grouped');
             Cache::forget('home_banners_grouped_v1');
+            Cache::forget('home_banners_grouped_v2');
             Cache::forget('global_banners');
         });
 
         Post::saved(function () {
             Cache::forget('home_blog_sections_map');
+            Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('blog_sidebar_categories');
             Cache::forget('blog_popular_post_ids');
             Cache::forget('blog_recent_post_ids');
         });
         Post::deleted(function () {
             Cache::forget('home_blog_sections_map');
+            Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('blog_sidebar_categories');
             Cache::forget('blog_popular_post_ids');
             Cache::forget('blog_recent_post_ids');

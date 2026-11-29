@@ -152,6 +152,13 @@ class WarmupCacheCommand extends Command
         });
         $this->line('  ✓ Document filters & counts cached');
 
+        // 4. Warm Homepage Category Sections Payload
+        Cache::forget('home_category_sections_payload_v3');
+        Cache::remember('home_category_sections_payload_v3', 3600, function () {
+            return \App\Http\Controllers\Clients\HomeController::buildCategorySectionsPayload();
+        });
+        $this->line('  ✓ Homepage category sections & banners cached');
+
         $this->info('Cache warm-up completed successfully! All pages are now primed for sub-0.1s load times.');
         return 0;
     }

@@ -45,6 +45,16 @@ Route::middleware('auth:admin')->group(function () {
     Route::get('api/banners/{id}', [\App\Http\Controllers\Admins\BannerController::class, 'apiShow'])->name('api.banners.show');
     Route::delete('api/banners/{id}', [\App\Http\Controllers\Admins\BannerController::class, 'apiDestroy'])->name('api.banners.destroy');
     Route::post('api/banners/toggle-status/{id}', [\App\Http\Controllers\Admins\BannerController::class, 'apiToggleStatus'])->name('api.banners.toggle');
+
+    // Home Page Sections (Cấu hình danh mục, sản phẩm & banner 16/9 trang chủ)
+    Route::get('home-sections', [\App\Http\Controllers\Admins\HomeSectionController::class, 'index'])->name('home_sections.index');
+    Route::get('api/home-sections', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiList'])->name('api.home_sections.list');
+    Route::get('api/home-sections/search-products', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiSearchProducts'])->name('api.home_sections.search_products');
+    Route::post('api/home-sections', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiStore'])->name('api.home_sections.store');
+    Route::post('api/home-sections/reorder', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiReorder'])->name('api.home_sections.reorder');
+    Route::get('api/home-sections/{id}', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiShow'])->name('api.home_sections.show');
+    Route::post('api/home-sections/{id}/toggle', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiToggle'])->name('api.home_sections.toggle');
+    Route::delete('api/home-sections/{id}', [\App\Http\Controllers\Admins\HomeSectionController::class, 'apiDestroy'])->name('api.home_sections.destroy');
     
     // Support & Hotline Contacts (Sale, Warranty, Custom Departments)
     Route::get('support-contacts', [\App\Http\Controllers\Admins\SupportContactController::class, 'index'])->name('support_contacts.index');

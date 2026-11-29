@@ -235,67 +235,92 @@
     </section>
 
     @foreach ($categorySections as $index => $section)
-        <section class="misutech_home_catalog_section" id="misutech_home_catalog_{{ $index + 1 }}">
-            <div class="misutech_home_container">
-                <header class="misutech_home_section_header">
-                    <h2 class="misutech_home_section_title">
-                        <span class="misutech_home_section_title_mark"></span>{{ $section->category->name }}
-                    </h2>
-                    <div class="misutech_home_section_tabs" role="tablist"
-                        aria-label="Bộ lọc {{ $section->category->name }}">
-                        <a class="misutech_home_view_all"
-                            href="{{ \App\Support\WpUrl::categoryUrl($section->category->slug ?? $section->category->id) }}">Xem
-                            tất cả ›</a>
-                    </div>
-                </header>
-                <div class="misutech_home_catalog_grid">
-                    @foreach ($section->products as $product)
-                        <article class="misutech_home_product_card" data-product-name="{{ strtolower($product->name) }}">
-                            <button class="misutech_home_product_favorite" type="button"
-                                aria-label="Thêm {{ $product->name }} vào yêu thích">
-                                ♡
-                            </button>
-                            @if ($product->sale_price && $product->price > 0)
-                                <span
-                                    class="misutech_home_product_badge">-{{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%</span>
-                            @endif
-                            <div class="misutech_home_product_image">
-                                <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}">
-                                    <img src="{{ $product->thumbnailMedia->first()?->url ?? asset('clients/imgs/no-image.webp') }}"
-                                        alt="{{ $product->name ?? 'Sản phẩm' }}"
-                                        width="260"
-                                        height="260"
-                                        loading="lazy"
-                                        decoding="async"
-                                        onerror="this.onerror=null;this.src='{{ asset('clients/imgs/no-image.webp') }}';" />
-                                </a>
-                            </div>
-                            <h3 class="misutech_home_product_name">
-                                <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}"
-                                    style="color:inherit;text-decoration:none;">{{ $product->name }}</a>
-                            </h3>
-                            <div class="misutech_home_product_price_row">
-                                <div>
-                                    <strong
-                                        class="misutech_home_product_price">{{ number_format($product->sale_price ?? $product->price, 0, ',', '.') }}
-                                        VNĐ</strong>
-                                    @if ($product->sale_price)
-                                        <del class="misutech_home_product_old_price">{{ number_format($product->price, 0, ',', '.') }}
-                                            VNĐ</del>
-                                    @endif
-                                </div>
-                                <button class="misutech_home_add_cart" type="button" data-cart
-                                    data-product-id="{{ $product->id }}"
-                                    data-product="{{ $product->name }}"
-                                    aria-label="Thêm {{ $product->name }} vào giỏ hàng">
-                                    +
+        @if ($section->products->isNotEmpty())
+            <section class="misutech_home_catalog_section" id="misutech_home_catalog_{{ $index + 1 }}">
+                <div class="misutech_home_container">
+                    <header class="misutech_home_section_header">
+                        <h2 class="misutech_home_section_title">
+                            <span class="misutech_home_section_title_mark"></span>{{ $section->category->name }}
+                        </h2>
+                        <div class="misutech_home_section_tabs" role="tablist"
+                            aria-label="Bộ lọc {{ $section->category->name }}">
+                            <a class="misutech_home_view_all"
+                                href="{{ \App\Support\WpUrl::categoryUrl($section->category->slug ?? $section->category->id) }}">Xem
+                                tất cả ›</a>
+                        </div>
+                    </header>
+                    <div class="misutech_home_catalog_grid">
+                        @foreach ($section->products as $product)
+                            <article class="misutech_home_product_card" data-product-name="{{ strtolower($product->name) }}">
+                                <button class="misutech_home_product_favorite" type="button"
+                                    aria-label="Thêm {{ $product->name }} vào yêu thích">
+                                    ♡
                                 </button>
-                            </div>
-                        </article>
-                    @endforeach
+                                @if ($product->sale_price && $product->price > 0)
+                                    <span
+                                        class="misutech_home_product_badge">-{{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%</span>
+                                @endif
+                                <div class="misutech_home_product_image">
+                                    <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}">
+                                        <img src="{{ $product->thumbnail_url ?? asset('clients/imgs/no-image.webp') }}"
+                                            alt="{{ $product->name ?? 'Sản phẩm' }}"
+                                            width="260"
+                                            height="260"
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.onerror=null;this.src='{{ asset('clients/imgs/no-image.webp') }}';" />
+                                    </a>
+                                </div>
+                                <h3 class="misutech_home_product_name">
+                                    <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}"
+                                        style="color:inherit;text-decoration:none;">{{ $product->name }}</a>
+                                </h3>
+                                <div class="misutech_home_product_price_row">
+                                    <div>
+                                        <strong
+                                            class="misutech_home_product_price">{{ number_format($product->sale_price ?? $product->price, 0, ',', '.') }}
+                                            VNĐ</strong>
+                                        @if ($product->sale_price)
+                                            <del class="misutech_home_product_old_price">{{ number_format($product->price, 0, ',', '.') }}
+                                                VNĐ</del>
+                                        @endif
+                                    </div>
+                                    <button class="misutech_home_add_cart" type="button" data-cart
+                                        data-product-id="{{ $product->id }}"
+                                        data-product="{{ $product->name }}"
+                                        aria-label="Thêm {{ $product->name }} vào giỏ hàng">
+                                        +
+                                    </button>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
                 </div>
+            </section>
+        @endif
+
+        @if (!empty($section->banner?->url))
+            <div class="misutech_home_section_banner_full">
+                @if (!empty($section->banner->link))
+                    <a href="{{ $section->banner->link }}" class="misutech_home_section_banner_link"
+                        aria-label="{{ $section->banner->alt ?? $section->category->name }}">
+                        <img src="{{ $section->banner->url }}"
+                            alt="{{ $section->banner->alt ?? $section->category->name }}"
+                            loading="lazy"
+                            decoding="async"
+                            class="misutech_home_section_banner_img" />
+                    </a>
+                @else
+                    <div class="misutech_home_section_banner_link">
+                        <img src="{{ $section->banner->url }}"
+                            alt="{{ $section->banner->alt ?? $section->category->name }}"
+                            loading="lazy"
+                            decoding="async"
+                            class="misutech_home_section_banner_img" />
+                    </div>
+                @endif
             </div>
-        </section>
+        @endif
     @endforeach
 
     @if(isset($partnerBrands) && $partnerBrands->isNotEmpty())
@@ -393,8 +418,7 @@
                         <div class="misutech_home_article_list">
                             @foreach($blogCat->posts as $post)
                                 @php
-                                    $pThumb = $post->thumbnailMedia->first();
-                                    $pThumbUrl = $pThumb ? $pThumb->url : '/wp-content/uploads/2025/03/logo-hai-phong-tech.webp';
+                                    $pThumbUrl = $post->thumbnail_url ?? '/wp-content/uploads/2025/03/logo-hai-phong-tech.webp';
                                 @endphp
                                 <article class="misutech_home_article">
                                     <a href="/{{ $post->slug }}/" class="misutech_home_article_image" title="{{ $post->title }}">
