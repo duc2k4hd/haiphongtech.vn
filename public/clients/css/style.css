@@ -829,16 +829,16 @@ a {
 }
 
 .misutech_home_footer_quick_box {
-    background: var(--misutech_home_white);
-    border-radius: 8px;
-    padding: 12px;
-    box-shadow: 0 1px 4px rgba(17, 69, 116, 0.06);
+    background: #ffffff;
+    border: 1px solid #dbe4ee;
+    border-radius: 6px;
+    padding: 14px;
 }
 
 .misutech_home_footer_quick_actions {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
     margin-bottom: 12px;
 }
 
@@ -846,76 +846,94 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: var(--misutech_home_primary);
+    padding: 9px 12px;
+    border-radius: 5px;
+    background: #1e73be;
     color: #ffffff !important;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
+    text-decoration: none !important;
     transition: background 0.16s ease;
 }
 
 .misutech_footer_cta_primary:hover {
-    background: var(--misutech_home_primary_dark);
+    background: #114574;
+    color: #ffffff !important;
 }
 
 .misutech_footer_cta_outline {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 7px 12px;
-    border-radius: 6px;
-    background: var(--misutech_home_primary_soft);
-    color: var(--misutech_home_primary) !important;
-    font-size: 12.5px;
+    padding: 8px 12px;
+    border-radius: 5px;
+    background: #ffffff;
+    border: 1.5px solid #1e73be;
+    color: #1e73be !important;
+    font-size: 13px;
     font-weight: 600;
-    transition: background 0.16s ease;
+    text-decoration: none !important;
+    transition: background 0.16s ease, color 0.16s ease;
 }
 
 .misutech_footer_cta_outline:hover {
-    background: var(--misutech_home_primary_light);
+    background: #eff6ff;
+    color: #114574 !important;
 }
 
 .misutech_footer_newsletter_label {
     margin: 0 0 6px;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--misutech_home_text);
+    color: #1e293b;
 }
 
+.misutech_home_newsletter.misutech_footer_newsletter_form,
 .misutech_footer_newsletter_form {
-    display: flex;
-    height: 36px;
-    border-radius: 6px;
+    display: flex !important;
+    align-items: stretch;
+    height: 38px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 5px;
     overflow: hidden;
-    background: #f8fbfe;
-    border: 1px solid var(--misutech_home_line);
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
 }
 
+.misutech_home_newsletter.misutech_footer_newsletter_form input,
 .misutech_footer_newsletter_form input {
     min-width: 0;
     flex: 1;
-    border: 0;
-    outline: 0;
-    padding: 0 10px;
-    font-size: 12.5px;
-    color: var(--misutech_home_text);
-    background: transparent;
+    border: 0 !important;
+    outline: 0 !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+    color: #0f172a !important;
+    background: #ffffff !important;
 }
 
+.misutech_footer_newsletter_form input::placeholder {
+    color: #64748b !important;
+    opacity: 1;
+}
+
+.misutech_home_newsletter.misutech_footer_newsletter_form button,
 .misutech_footer_newsletter_form button {
-    border: 0;
-    padding: 0 12px;
-    background: var(--misutech_home_primary);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
+    border: 0 !important;
+    padding: 0 14px !important;
+    background: #1e73be !important;
+    color: #ffffff !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
     white-space: nowrap;
+    cursor: pointer;
     transition: background 0.16s ease;
 }
 
+.misutech_home_newsletter.misutech_footer_newsletter_form button:hover,
 .misutech_footer_newsletter_form button:hover {
-    background: var(--misutech_home_primary_dark);
+    background: #114574 !important;
 }
 
 .misutech_footer_social_label {
@@ -1732,22 +1750,27 @@ a {
 }
 
 .misutech_home_footer_social_btn {
-    width: 28px;
-    height: 28px;
-    display: flex;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    background: var(--misutech_home_primary);
-    color: var(--misutech_home_white);
-    transition: all 0.2s ease;
-    text-decoration: none;
+    border-radius: 5px;
+    background: #1e73be !important;
+    color: #ffffff !important;
+    transition: background 0.18s ease, transform 0.18s ease;
+    text-decoration: none !important;
+}
+
+.misutech_home_footer_social_btn svg,
+.misutech_home_footer_social_btn span {
+    color: #ffffff !important;
 }
 
 .misutech_home_footer_social_btn:hover {
-    background: var(--misutech_home_orange);
-    color: var(--misutech_home_white);
-    transform: translateY(-2px);
+    background: #114574 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
 }
 
 .misutech_home_footer_social_btn svg {
