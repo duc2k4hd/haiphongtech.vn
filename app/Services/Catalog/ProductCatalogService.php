@@ -261,9 +261,9 @@ class ProductCatalogService
             });
         }
 
-        // 2. Brands query filter (supports CSV string or array, merged safely with optional forced brand)
-        if ($forcedBrandId === null && $request->filled('brands')) {
-            $rawBrands = $request->input('brands');
+        // 2. Brands query filter (supports both ?brand=omron and ?brands=omron,abb)
+        if ($forcedBrandId === null && ($request->filled('brands') || $request->filled('brand'))) {
+            $rawBrands = $request->filled('brands') ? $request->input('brands') : $request->input('brand');
             $brands = is_array($rawBrands) ? $rawBrands : array_filter(explode(',', (string) $rawBrands));
             if (!empty($brands)) {
                 $query->whereHas('brand', function ($q) use ($brands) {

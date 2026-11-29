@@ -179,14 +179,13 @@ class WpContentRouterController extends Controller
             return $this->shopShow($request, $page);
         }
 
-        // Check if slug is an active Brand (root /{brand-slug}/page/{page})
-        $brand = Brand::where('slug', $cleanSlug)->where('status', 'active')->first();
+        // Các trang thương hiệu riêng (/omron/page/2, /abb/page/2...) không tồn tại -> 301 về /thuong-hieu
+        $brand = Brand::where('slug', $cleanSlug)->first();
         if ($brand) {
-            if ($page <= 1 && str_contains(WpUrl::rawRequestPath($request), '/page/1')) {
-                return $this->redirectPreservingQuery($request, "/{$brand->slug}", 301);
-            }
-
-            return response(app(ShopController::class)->index($request, $page, activeBrand: $brand));
+            return new \Symfony\Component\HttpFoundation\RedirectResponse(
+                WpUrl::absolute('/thuong-hieu'),
+                301
+            );
         }
 
         // Check if slug is a product category (via SourceUrlRoute or direct Category lookup)
@@ -277,29 +276,14 @@ class WpContentRouterController extends Controller
 
     /**
      * Brand Archive handler:
-     * - Legacy /thuong_hieu/{slug} redirects 301 to /{slug} (or /{slug}/page/{page}).
-     * - Root /{slug} serves active brand directly.
+     * Không tồn tại trang thương hiệu riêng (/omron, /abb, /thuong_hieu/{slug}...) -> 301 về /thuong-hieu.
      */
     public function brandShow(Request $request, string $slug, int $page = 1): Response
     {
-        $cleanSlug = trim(mb_strtolower(rawurldecode($slug), 'UTF-8'), '/');
-        $rawPath = WpUrl::rawRequestPath($request);
-
-        if (str_starts_with($rawPath, '/thuong_hieu/')) {
-            $target = $page <= 1 ? "/{$cleanSlug}" : "/{$cleanSlug}/page/{$page}";
-            return $this->redirectPreservingQuery($request, $target, 301);
-        }
-
-        if ($page === 1 && str_contains($rawPath, '/page/1')) {
-            return $this->redirectPreservingQuery($request, "/{$cleanSlug}", 301);
-        }
-
-        $brand = Brand::where('slug', $cleanSlug)->where('status', 'active')->first();
-        if ($brand) {
-            return response(app(ShopController::class)->index($request, $page, activeBrand: $brand));
-        }
-
-        abort(404);
+        return new \Symfony\Component\HttpFoundation\RedirectResponse(
+            WpUrl::absolute('/thuong-hieu'),
+            301
+        );
     }
 
     /**
@@ -364,19 +348,23 @@ class WpContentRouterController extends Controller
         $pathHash = hash('sha256', $normPath);
         $cleanRootSlug = trim(mb_strtolower(rawurldecode($path), 'UTF-8'), '/');
 
-        // 0. Root Brand, Category & Post Archive: /{slug} (áp dụng cho danh mục, thương hiệu và bài viết trực tiếp)
+        // 0. Root Category, Brand Redirect & Post Detail: /{slug}
         if ($cleanRootSlug !== '' && !str_contains($cleanRootSlug, '/')) {
-            $brand = Brand::where('slug', $cleanRootSlug)->where('status', 'active')->first();
-            if ($brand) {
-                return response(app(ShopController::class)->index($request, 1, activeBrand: $brand));
-            }
-
             $cat = Category::where('slug', $cleanRootSlug)->where('status', 'active')->first();
             if ($cat) {
                 if ($cat->type === 'post') {
                     return $this->renderPostCategoryArchive($request, $cat, 1);
                 }
                 return response(app(CategoryController::class)->show($request, $cat->slug));
+            }
+
+            // Không tồn tại trang thương hiệu riêng (/omron, /abb...) -> 301 về /thuong-hieu
+            $brand = Brand::where('slug', $cleanRootSlug)->first();
+            if ($brand) {
+                return new \Symfony\Component\HttpFoundation\RedirectResponse(
+                    WpUrl::absolute('/thuong-hieu'),
+                    301
+                );
             }
 
             // 0c. Root Blog Post Detail
@@ -443,9 +431,15 @@ class WpContentRouterController extends Controller
         }
 
         // 3. Reserved Phase 2 Product / Shop / Brand boundaries (including the 6 colliding product_cat slugs!)
+        if ($routeEntry->entity_type === 'reserved_product_brand') {
+            return new \Symfony\Component\HttpFoundation\RedirectResponse(
+                WpUrl::absolute('/thuong-hieu'),
+                301
+            );
+        }
+
         if (in_array($routeEntry->entity_type, [
             'reserved_product_cat',
-            'reserved_product_brand',
             'reserved_product',
             'reserved_shop',
         ], true)) {

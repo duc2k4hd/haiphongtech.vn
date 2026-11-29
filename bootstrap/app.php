@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Tin tưởng proxy (Cloudflare, Nginx, cPanel SSL reverse proxy) để nhận diện đúng HTTPS
         $middleware->trustProxies(at: '*');
         $middleware->web(append: [
+            \App\Http\Middleware\SeoHeadersAndMetaMiddleware::class,
             \App\Http\Middleware\StagingNoIndexMiddleware::class,
         ]);
 
