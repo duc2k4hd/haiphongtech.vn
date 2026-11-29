@@ -39,6 +39,7 @@ class CategoryController extends Controller
         $sidebarBundle = ProductCatalogService::getShopSidebarBundle();
         $parentCategories = collect($sidebarBundle['parent_categories'] ?? [])->map(fn ($item) => (object) $item);
         $maxPrice = $sidebarBundle['max_price'] ?? 0;
+        $priceBrackets = $sidebarBundle['price_brackets'] ?? [];
 
         $ver = ProductCatalogService::getCacheVersion();
 
@@ -192,6 +193,7 @@ class CategoryController extends Controller
             'products',
             'totalProducts',
             'maxPrice',
+            'priceBrackets',
             'viewedProducts'
         ));
 

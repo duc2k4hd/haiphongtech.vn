@@ -124,6 +124,7 @@ class ShopController extends Controller
         $parentCategories = collect($bundle['parent_categories'] ?? [])->map(fn ($item) => (object) $item);
         $brands = collect($bundle['brands'] ?? [])->map(fn ($item) => (object) $item);
         $maxPrice = $bundle['max_price'] ?? 0;
+        $priceBrackets = $bundle['price_brackets'] ?? [];
 
         $forcedBrandId = $activeBrand?->id;
         $forcedTagId = $activeProductTag?->id;
@@ -191,6 +192,7 @@ class ShopController extends Controller
             'products',
             'totalProducts',
             'maxPrice',
+            'priceBrackets',
             'viewedProducts',
             'activeBrand',
             'activeProductTag',

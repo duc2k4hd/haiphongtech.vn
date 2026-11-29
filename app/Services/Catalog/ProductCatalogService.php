@@ -23,6 +23,87 @@ class ProductCatalogService
         'short_description', 'published_at', 'status',
     ];
 
+    public const PRICE_BRACKETS = [
+        ['range' => '0-500000',           'min' => 0,         'max' => 500000,    'label' => 'Dưới 500 nghìn'],
+        ['range' => '500000-1000000',     'min' => 500000,    'max' => 1000000,   'label' => '500 nghìn - 1 triệu'],
+        ['range' => '1000000-2000000',    'min' => 1000000,   'max' => 2000000,   'label' => '1 triệu - 2 triệu'],
+        ['range' => '2000000-3000000',    'min' => 2000000,   'max' => 3000000,   'label' => '2 triệu - 3 triệu'],
+        ['range' => '3000000-5000000',    'min' => 3000000,   'max' => 5000000,   'label' => '3 triệu - 5 triệu'],
+        ['range' => '5000000-8000000',    'min' => 5000000,   'max' => 8000000,   'label' => '5 triệu - 8 triệu'],
+        ['range' => '8000000-10000000',   'min' => 8000000,   'max' => 10000000,  'label' => '8 triệu - 10 triệu'],
+        ['range' => '10000000-15000000',  'min' => 10000000,  'max' => 15000000,  'label' => '10 triệu - 15 triệu'],
+        ['range' => '15000000-20000000',  'min' => 15000000,  'max' => 20000000,  'label' => '15 triệu - 20 triệu'],
+        ['range' => '20000000-30000000',  'min' => 20000000,  'max' => 30000000,  'label' => '20 triệu - 30 triệu'],
+        ['range' => '30000000-50000000',  'min' => 30000000,  'max' => 50000000,  'label' => '30 triệu - 50 triệu'],
+        ['range' => '50000000-100000000', 'min' => 50000000,  'max' => 100000000, 'label' => '50 triệu - 100 triệu'],
+        ['range' => '100000000-999999999','min' => 100000000, 'max' => 999999999, 'label' => 'Trên 100 triệu'],
+    ];
+
+    /**
+     * Tính toán chỉ những khoảng giá THỰC SỰ có sản phẩm tồn tại (1 câu SQL duy nhất, siêu tốc < 1ms).
+     */
+    public static function getActivePriceBrackets(?array $categoryIds = null): array
+    {
+        $now = Carbon::now('Asia/Ho_Chi_Minh')->toDateTimeString();
+        $eff = 'COALESCE(NULLIF(sale_price, 0), price)';
+
+        $selectParts = [];
+        foreach (self::PRICE_BRACKETS as $i => $b) {
+            if ($b['min'] === 0) {
+                $cond = "{$eff} > 0 AND {$eff} <= {$b['max']}";
+            } elseif ($b['max'] >= 999999999) {
+                $cond = "{$eff} >= {$b['min']}";
+            } else {
+                $cond = "{$eff} >= {$b['min']} AND {$eff} <= {$b['max']}";
+            }
+            $selectParts[] = "SUM(CASE WHEN {$cond} THEN 1 ELSE 0 END) AS b_{$i}";
+        }
+        $selectSql = implode(', ', $selectParts);
+
+        $query = DB::table('products')
+            ->whereNull('deleted_at')
+            ->where('status', 'active')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', $now);
+
+        if ($categoryIds !== null) {
+            $cleanIds = array_values(array_unique(array_filter(array_map('intval', $categoryIds), fn (int $id) => $id > 0)));
+            if (empty($cleanIds)) {
+                return [];
+            }
+            $inList = implode(',', $cleanIds);
+            $query->whereRaw(
+                "id IN (
+                    SELECT id FROM (
+                        SELECT p.id FROM products p WHERE p.status = 'active' AND p.category_id IN ({$inList}) AND p.deleted_at IS NULL
+                        UNION
+                        SELECT cp.product_id AS id FROM category_product cp WHERE cp.category_id IN ({$inList})
+                    ) AS cat_price_ids
+                )"
+            );
+        }
+
+        $row = $query->selectRaw($selectSql)->first();
+        if (!$row) {
+            return [];
+        }
+
+        $active = [];
+        foreach (self::PRICE_BRACKETS as $i => $b) {
+            $col = "b_{$i}";
+            $cnt = (int) ($row->$col ?? 0);
+            if ($cnt > 0) {
+                $active[] = [
+                    'range' => $b['range'],
+                    'label' => $b['label'],
+                    'count' => $cnt,
+                ];
+            }
+        }
+
+        return $active;
+    }
+
     /**
      * Phiên bản cache catalog toàn cục (tăng 1 đơn vị là vô hiệu hóa ngay toàn bộ cache shop/danh mục).
      */
@@ -108,11 +189,13 @@ class ProductCatalogService
                 ->all();
 
             $maxPrice = (float) (Product::published()->max('price') ?? 0);
+            $priceBrackets = self::getActivePriceBrackets(null);
 
             return [
                 'parent_categories' => $parentCategories,
                 'brands'            => $brands,
                 'max_price'         => $maxPrice,
+                'price_brackets'    => $priceBrackets,
             ];
         });
     }

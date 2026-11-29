@@ -1,5 +1,5 @@
 @php
-    $rawBrands = request('brands', '');
+    $rawBrands = request('brands', request('brand', ''));
     $selectedBrands = is_array($rawBrands) ? $rawBrands : array_filter(explode(',', (string)$rawBrands));
     $rawPriceRanges = request('price_ranges', '');
     $selectedPriceRanges = is_array($rawPriceRanges) ? $rawPriceRanges : array_filter(explode(',', (string)$rawPriceRanges));
@@ -9,22 +9,11 @@
         ->values();
     $topBrands = $brandList->take(15);
     $remainingBrandsCount = max(0, $brandList->count() - 15);
-    
-    $priceBrackets = [
-        ['range' => '0-2000000', 'label' => 'Dưới 2 triệu'],
-        ['range' => '2000000-3000000', 'label' => '2 triệu - 3 triệu'],
-        ['range' => '3000000-5000000', 'label' => '3 triệu - 5 triệu'],
-        ['range' => '5000000-8000000', 'label' => '5 triệu - 8 triệu'],
-        ['range' => '8000000-10000000', 'label' => '8 triệu - 10 triệu'],
-        ['range' => '10000000-15000000', 'label' => '10 triệu - 15 triệu'],
-        ['range' => '15000000-20000000', 'label' => '15 triệu - 20 triệu'],
-        ['range' => '20000000-25000000', 'label' => '20 triệu - 25 triệu'],
-        ['range' => '25000000-30000000', 'label' => '25 triệu - 30 triệu'],
-        ['range' => '30000000-40000000', 'label' => '30 triệu - 40 triệu'],
-        ['range' => '40000000-50000000', 'label' => '40 triệu - 50 triệu'],
-        ['range' => '50000000-100000000', 'label' => '50 triệu - 100 triệu'],
-        ['range' => '100000000-999999999', 'label' => 'Trên 100 triệu'],
-    ];
+
+    // Chỉ hiển thị các khoảng giá thực sự tồn tại sản phẩm (đã cache sẵn trong bundle)
+    if (!isset($priceBrackets) || !is_array($priceBrackets)) {
+        $priceBrackets = \App\Services\Catalog\ProductCatalogService::getShopSidebarBundle()['price_brackets'] ?? [];
+    }
 
     $sortOptions = [
         'featured' => 'Nổi bật',
@@ -42,16 +31,29 @@
 {{-- ========================================================================= --}}
 <aside class="misutech_home_filters misutech_desktop_sidebar_filters" aria-label="Bộ lọc sản phẩm">
     <h2 class="misutech_home_filter_title">
-        <span class="misutech_home_filter_title_icon">☷</span> LỌC THEO
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right: 4px; vertical-align: -2px;">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        LỌC THEO
     </h2>
     <button class="misutech_home_clear_filters" id="desktop_clear_filters_btn" type="button">
-        ♲ XÓA TẤT CẢ
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right: 4px; vertical-align: -2px;">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+        XÓA TẤT CẢ
     </button>
 
-    {{-- Nhóm Lọc Giá --}}
+    {{-- Nhóm Lọc Giá (chỉ hiển thị những khoảng giá thực sự có sản phẩm) --}}
+    @if(!empty($priceBrackets))
     <section class="misutech_home_filter_group">
         <div class="misutech_home_filter_group_header">
-            <h3 class="misutech_home_filter_group_title">⌃ &nbsp; KHOẢNG GIÁ</h3>
+            <h3 class="misutech_home_filter_group_title" style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #1e73be; flex-shrink: 0;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+                <span>KHOẢNG GIÁ</span>
+            </h3>
             <button class="misutech_home_filter_reset" type="button" data-reset-modal="price">ĐẶT LẠI</button>
         </div>
         <div class="misutech_desktop_price_list">
@@ -66,16 +68,27 @@
                            value="{{ $bracket['range'] }}" 
                            {{ $isPriceSelected ? 'checked' : '' }}>
                     <span class="misutech_custom_box"></span>
-                    <span class="misutech_check_text">{{ $bracket['label'] }}</span>
+                    <span class="misutech_check_text">
+                        {{ $bracket['label'] }}
+                        @if(isset($bracket['count']))
+                            <span class="misutech_item_count">({{ $bracket['count'] }})</span>
+                        @endif
+                    </span>
                 </label>
             @endforeach
         </div>
     </section>
+    @endif
 
     {{-- Nhóm Lọc Thương Hiệu --}}
     <section class="misutech_home_filter_group">
         <div class="misutech_home_filter_group_header">
-            <h3 class="misutech_home_filter_group_title">⌃ &nbsp; THƯƠNG HIỆU</h3>
+            <h3 class="misutech_home_filter_group_title" style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #1e73be; flex-shrink: 0;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+                <span>THƯƠNG HIỆU</span>
+            </h3>
             <button class="misutech_home_filter_reset" type="button" data-reset-modal="brands">ĐẶT LẠI</button>
         </div>
         
