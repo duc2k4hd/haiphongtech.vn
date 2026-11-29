@@ -129,6 +129,7 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('shop_sidebar_categories');
             Cache::forget('shop_filter_brands');
             Cache::forget('shop_max_price');
@@ -152,6 +153,7 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('shop_sidebar_categories');
             Cache::forget('shop_filter_brands');
             Cache::forget('shop_max_price');
@@ -177,6 +179,7 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_blog_sections_map');
             Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('shop_sidebar_categories');
@@ -192,6 +195,7 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_blog_sections_map');
             Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('shop_sidebar_categories');
@@ -212,12 +216,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Brand::saved(function () {
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_partner_brands');
             Cache::forget('shop_filter_brands');
             Cache::forget('all_brands_page');
             Cache::forget('document_filter_brands');
         });
         Brand::deleted(function () {
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_partner_brands');
             Cache::forget('shop_filter_brands');
             Cache::forget('all_brands_page');
@@ -225,6 +231,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Media::saved(function () {
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('document_filter_brands');
@@ -235,6 +242,7 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Media::deleted(function () {
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('home_blog_sections_payload_v2');
             Cache::forget('document_filter_brands');

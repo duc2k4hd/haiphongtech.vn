@@ -98,6 +98,12 @@ class AuthController extends Controller
             foreach ($appCacheKeys as $key) {
                 Cache::forget($key);
             }
+            Cache::forget('home_category_sections_payload_v3');
+            Cache::forget('home_banners_grouped_v2');
+            Cache::forget('home_blog_sections_payload_v2');
+            Cache::forget('home_page_role_data_v2');
+            Cache::forget('shop_page_meta_v1');
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
 
             return response()->json([
                 'success' => true,

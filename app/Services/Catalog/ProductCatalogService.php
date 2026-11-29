@@ -24,6 +24,179 @@ class ProductCatalogService
     ];
 
     /**
+     * Phiên bản cache catalog toàn cục (tăng 1 đơn vị là vô hiệu hóa ngay toàn bộ cache shop/danh mục).
+     */
+    public static function getCacheVersion(): int
+    {
+        static $ver = null;
+        if ($ver === null) {
+            $ver = (int) Cache::get('catalog_archive_ver', 1);
+            if ($ver < 1) {
+                $ver = 1;
+            }
+        }
+        return $ver;
+    }
+
+    public static function bumpCacheVersion(): void
+    {
+        $next = ((int) Cache::get('catalog_archive_ver', 1)) + 1;
+        Cache::forever('catalog_archive_ver', $next);
+    }
+
+    /**
+     * Gom toàn bộ dữ liệu sidebar dùng chung (danh mục cha + thương hiệu + giá cao nhất) vào 1 cache key duy nhất
+     * để tránh 4 lần ghi/đọc DB cache riêng lẻ khi cold load.
+     */
+    public static function getShopSidebarBundle(): array
+    {
+        $ver = self::getCacheVersion();
+        return Cache::remember("catalog_shop_sidebar_bundle_v{$ver}", 3600, function () {
+            $allCats = Category::where('type', 'product')
+                ->where('status', 'active')
+                ->select(['id', 'name', 'slug', 'parent_id', 'icon', 'position'])
+                ->orderBy('position', 'asc')
+                ->get();
+
+            $parentCategories = [];
+            if ($allCats->isNotEmpty()) {
+                $childrenMap = [];
+                foreach ($allCats as $c) {
+                    $pId = $c->parent_id ?: 0;
+                    $childrenMap[$pId][] = $c->id;
+                }
+
+                $getDescendantIds = function ($parentId) use (&$getDescendantIds, &$childrenMap) {
+                    $ids = [$parentId];
+                    if (isset($childrenMap[$parentId])) {
+                        foreach ($childrenMap[$parentId] as $childId) {
+                            $ids = array_merge($ids, $getDescendantIds($childId));
+                        }
+                    }
+                    return $ids;
+                };
+
+                $productCounts = self::computeProductCountsByCategory();
+                foreach ($allCats->whereNull('parent_id') as $parent) {
+                    $allIds = $getDescendantIds($parent->id);
+                    $pCount = 0;
+                    foreach ($allIds as $cid) {
+                        $pCount += $productCounts[$cid] ?? 0;
+                    }
+                    $parentCategories[] = [
+                        'id'             => $parent->id,
+                        'name'           => $parent->name,
+                        'slug'           => $parent->slug,
+                        'icon'           => $parent->icon,
+                        'products_count' => $pCount,
+                    ];
+                }
+            }
+
+            $brandCounts = array_filter(self::getBrandCounts(null), static fn (int $cnt): bool => $cnt >= 1);
+            $brands = empty($brandCounts) ? [] : Brand::select(['id', 'name', 'slug', 'logo'])
+                ->whereIn('id', array_keys($brandCounts))
+                ->orderBy('name', 'asc')
+                ->get()
+                ->map(static fn (Brand $brand): array => [
+                    'id'             => $brand->id,
+                    'name'           => $brand->name,
+                    'slug'           => $brand->slug,
+                    'logo'           => $brand->logo,
+                    'products_count' => $brandCounts[$brand->id] ?? 0,
+                ])
+                ->all();
+
+            $maxPrice = (float) (Product::published()->max('price') ?? 0);
+
+            return [
+                'parent_categories' => $parentCategories,
+                'brands'            => $brands,
+                'max_price'         => $maxPrice,
+            ];
+        });
+    }
+
+    /**
+     * Phân trang có cache mảng thuần cho trang archive mặc định (không filter/search).
+     * Khi hit cache: 0 DB query vào bảng products/media/brands/categories.
+     */
+    public function paginateCachedArchive(
+        string $scopeKey,
+        Builder $baseQuery,
+        int $page,
+        int $perPage,
+        string $baseSlashedPath,
+        array $queryParams = [],
+        int $ttl = 3600
+    ): WpLengthAwarePaginator {
+        $ver = self::getCacheVersion();
+        $cacheKey = "catalog_archive_v{$ver}:{$scopeKey}:p{$page}";
+
+        $payload = Cache::remember($cacheKey, $ttl, function () use ($baseQuery, $page, $perPage) {
+            $total = (int) (clone $baseQuery)->count('products.id');
+            $idSlice = $total > 0
+                ? (clone $baseQuery)->select('products.id')->forPage($page, $perPage)->pluck('id')->all()
+                : [];
+
+            $models = $this->hydrateProductCardsByOrderedIds($idSlice);
+            return [
+                'total' => $total,
+                'items' => self::serializeProductCards($models),
+            ];
+        });
+
+        $items = self::deserializeProductCards($payload['items'] ?? []);
+
+        unset($queryParams['page']);
+        $paginator = new WpLengthAwarePaginator($items, (int) ($payload['total'] ?? 0), $perPage, $page, [
+            'path'  => rtrim($baseSlashedPath, '/') ?: '/',
+            'query' => $queryParams,
+        ]);
+        $paginator->setWpBaseSlashedPath($baseSlashedPath);
+
+        return $paginator;
+    }
+
+    public static function serializeProductCards(Collection $models): array
+    {
+        $fallbackImg = asset('clients/imgs/no-image.webp');
+        return $models->map(static function (Product $p) use ($fallbackImg): array {
+            return [
+                'id'                => $p->id,
+                'name'              => $p->name,
+                'slug'              => $p->slug,
+                'sku'               => $p->sku,
+                'price'             => (float) ($p->price ?? 0),
+                'sale_price'        => $p->sale_price ? (float) $p->sale_price : null,
+                'short_description' => $p->short_description,
+                'thumbnail_url'     => $p->thumbnailMedia->first()?->url ?? $fallbackImg,
+                'brand'             => $p->brand ? [
+                    'id'   => $p->brand->id,
+                    'name' => $p->brand->name,
+                    'slug' => $p->brand->slug,
+                ] : null,
+                'category'          => $p->category ? [
+                    'id'   => $p->category->id,
+                    'name' => $p->category->name,
+                    'slug' => $p->category->slug,
+                ] : null,
+            ];
+        })->values()->all();
+    }
+
+    public static function deserializeProductCards(array $rawItems): Collection
+    {
+        return collect($rawItems)->map(static function (array $item): object {
+            $obj = (object) $item;
+            $obj->brand = is_array($item['brand'] ?? null) ? (object) $item['brand'] : null;
+            $obj->category = is_array($item['category'] ?? null) ? (object) $item['category'] : null;
+            $obj->thumbnailMedia = collect();
+            return $obj;
+        });
+    }
+
+    /**
      * Build a filtered + sorted base Product query supporting Shop, Category (via primary OR category_product pivot),
      * Brand, and ProductTag archives cleanly in a single code path.
      */
@@ -221,48 +394,53 @@ class ProductCatalogService
     public static function getProductCountsByCategory(): array
     {
         return Cache::remember('catalog_category_product_counts_v1', 3600, function () {
-            $now = Carbon::now('Asia/Ho_Chi_Minh')->toDateTimeString();
+            return self::computeProductCountsByCategory();
+        });
+    }
 
-            // 1. Group by trực tiếp từ products (dùng index category_id, siêu tốc < 1ms)
-            $rows = DB::table('products')
-                ->whereNull('deleted_at')
-                ->where('status', 'active')
-                ->whereNotNull('published_at')
-                ->where('published_at', '<=', $now)
-                ->whereNotNull('category_id')
-                ->groupBy('category_id')
-                ->selectRaw('category_id, COUNT(*) AS aggregate')
-                ->pluck('aggregate', 'category_id')
+    public static function computeProductCountsByCategory(): array
+    {
+        $now = Carbon::now('Asia/Ho_Chi_Minh')->toDateTimeString();
+
+        // 1. Group by trực tiếp từ products (dùng index category_id, siêu tốc < 1ms)
+        $rows = DB::table('products')
+            ->whereNull('deleted_at')
+            ->where('status', 'active')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', $now)
+            ->whereNotNull('category_id')
+            ->groupBy('category_id')
+            ->selectRaw('category_id, COUNT(*) AS aggregate')
+            ->pluck('aggregate', 'category_id')
+            ->all();
+
+        $map = [];
+        foreach ($rows as $catId => $cnt) {
+            $map[(int) $catId] = (int) $cnt;
+        }
+
+        // 2. Gom thêm từ bảng quan hệ nhiều-nhiều category_product
+        try {
+            $cpRows = DB::table('category_product')
+                ->join('products', 'products.id', '=', 'category_product.product_id')
+                ->whereNull('products.deleted_at')
+                ->where('products.status', 'active')
+                ->whereNotNull('products.published_at')
+                ->where('products.published_at', '<=', $now)
+                ->groupBy('category_product.category_id')
+                ->selectRaw('category_product.category_id, COUNT(DISTINCT category_product.product_id) AS aggregate')
+                ->pluck('aggregate', 'category_product.category_id')
                 ->all();
 
-            $map = [];
-            foreach ($rows as $catId => $cnt) {
-                $map[(int) $catId] = (int) $cnt;
+            foreach ($cpRows as $catId => $cnt) {
+                $catIdInt = (int) $catId;
+                $map[$catIdInt] = ($map[$catIdInt] ?? 0) + (int) $cnt;
             }
+        } catch (\Throwable $e) {
+            // Bỏ qua nếu bảng category_product chưa migrate
+        }
 
-            // 2. Gom thêm từ bảng quan hệ nhiều-nhiều category_product
-            try {
-                $cpRows = DB::table('category_product')
-                    ->join('products', 'products.id', '=', 'category_product.product_id')
-                    ->whereNull('products.deleted_at')
-                    ->where('products.status', 'active')
-                    ->whereNotNull('products.published_at')
-                    ->where('products.published_at', '<=', $now)
-                    ->groupBy('category_product.category_id')
-                    ->selectRaw('category_product.category_id, COUNT(DISTINCT category_product.product_id) AS aggregate')
-                    ->pluck('aggregate', 'category_product.category_id')
-                    ->all();
-
-                foreach ($cpRows as $catId => $cnt) {
-                    $catIdInt = (int) $catId;
-                    $map[$catIdInt] = ($map[$catIdInt] ?? 0) + (int) $cnt;
-                }
-            } catch (\Throwable $e) {
-                // Bỏ qua nếu bảng category_product chưa migrate
-            }
-
-            return $map;
-        });
+        return $map;
     }
 
     /**
@@ -360,21 +538,25 @@ class ProductCatalogService
 
     private function applyCategoryFilter(Builder $query, array $catIds): void
     {
-        $cleanIds = array_values(array_unique(array_map('intval', $catIds)));
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $catIds), fn (int $id) => $id > 0)));
         if (empty($cleanIds)) {
             $query->whereRaw('1 = 0');
             return;
         }
 
-        $query->where(function ($q) use ($cleanIds) {
-            $q->whereIn('products.category_id', $cleanIds)
-                ->orWhereExists(function ($sub) use ($cleanIds) {
-                    $sub->selectRaw('1')
-                        ->from('category_product')
-                        ->whereColumn('category_product.product_id', 'products.id')
-                        ->whereIn('category_product.category_id', $cleanIds);
-                });
-        });
+        $inList = implode(',', $cleanIds);
+
+        // Dùng Indexed UNION thay cho OR EXISTS để tận dụng hoàn toàn index
+        // idx_products_status_cat_id và idx_cat_prod_lookup (nhanh gấp 10x-100x khi chưa cache)
+        $query->whereRaw(
+            "products.id IN (
+                SELECT id FROM (
+                    SELECT p.id FROM products p WHERE p.status = 'active' AND p.category_id IN ({$inList}) AND p.deleted_at IS NULL
+                    UNION
+                    SELECT cp.product_id AS id FROM category_product cp WHERE cp.category_id IN ({$inList})
+                ) AS cat_matched_ids
+            )"
+        );
     }
 
     private function hydrateProductCardsByOrderedIds(array $ids): Collection

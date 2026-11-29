@@ -9,7 +9,7 @@
 
     <div class="misutech_home_product_media">
         <a href="{{ \App\Support\WpUrl::productUrl($product->slug) }}">
-            <img src="{{ $product->thumbnailMedia->first()?->url ?? ($product->thumbnail_url ?? asset('clients/imgs/no-image.webp')) }}"
+            <img src="{{ $product->thumbnail_url ?? ($product->thumbnailMedia?->first()?->url ?? asset('clients/imgs/no-image.webp')) }}"
                 alt="{{ $product->name ?? 'No image' }}"
                 loading="lazy"
                 decoding="async"

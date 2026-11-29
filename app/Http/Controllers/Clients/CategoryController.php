@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\Catalog\ProductCatalogService;
+use App\Support\WpLengthAwarePaginator;
 use App\Support\WpUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -26,48 +27,136 @@ class CategoryController extends Controller
             ?? Category::where('slug', $slug)->firstOrFail();
 
         $allCatIds = $category->getAllChildrenIds();
+        $page = max(1, $page);
+
+        // Kiểm tra xem người dùng có truyền filter/search/sort không (trước khi merge 'category')
+        $isDefaultCategoryView = empty(array_diff_key($request->query(), ['page' => true, 'category' => true]));
 
         // Preserve request context for client-side category.js filters without clobbering user params
         $request->merge(['category' => $category->slug]);
 
-        $parentCategories = ShopController::getSidebarCategories();
+        // Đọc sidebar dùng chung từ 1 cache key duy nhất (0 query DB khi warm)
+        $sidebarBundle = ProductCatalogService::getShopSidebarBundle();
+        $parentCategories = collect($sidebarBundle['parent_categories'] ?? [])->map(fn ($item) => (object) $item);
+        $maxPrice = $sidebarBundle['max_price'] ?? 0;
 
-        $brands = ProductCatalogService::getFilterBrandsWithCounts(
-            "category_brands_{$category->slug}",
-            $allCatIds
-        );
+        $ver = ProductCatalogService::getCacheVersion();
 
-        $baseQuery = $this->catalogService->buildQuery(
-            $request,
-            forcedCategoryIds: $allCatIds,
-            includeSearchKeywordParam: true
-        );
+        if ($isDefaultCategoryView) {
+            // Gom toàn bộ dữ liệu trang danh mục (breadcrumbs + brands + danh sách sản phẩm trang hiện tại)
+            // vào 1 cache key mảng thuần duy nhất -> Cold load chỉ 1 lần ghi cache, Warm load 0 query sản phẩm/media/brand!
+            $catPageKey = "catalog_cat_page_v{$ver}:{$category->id}:p{$page}";
+            $catPayload = Cache::remember($catPageKey, 3600, function () use ($request, $category, $allCatIds, $page) {
+                // 1. Breadcrumbs
+                $bcList = [];
+                $cursor = $category;
+                $visited = [];
+                while ($cursor && !isset($visited[$cursor->id])) {
+                    $visited[$cursor->id] = true;
+                    array_unshift($bcList, [
+                        'id'   => $cursor->id,
+                        'name' => $cursor->name,
+                        'slug' => $cursor->slug,
+                    ]);
+                    $cursor = $cursor->parent_id ? Category::select(['id', 'name', 'slug', 'parent_id'])->find($cursor->parent_id) : null;
+                }
 
-        $products = $this->catalogService->paginateDeferred(
-            $baseQuery,
-            max(1, $page),
-            ProductCatalogService::PER_PAGE,
-            "/{$category->slug}/",
-            $request->query()
-        );
+                // 2. Brands trong danh mục
+                $brandCounts = array_filter(ProductCatalogService::getBrandCounts($allCatIds), static fn (int $cnt): bool => $cnt >= 1);
+                $brandsArr = empty($brandCounts) ? [] : Brand::select(['id', 'name', 'slug', 'logo'])
+                    ->whereIn('id', array_keys($brandCounts))
+                    ->orderBy('name', 'asc')
+                    ->get()
+                    ->map(static fn (Brand $brand): array => [
+                        'id'             => $brand->id,
+                        'name'           => $brand->name,
+                        'slug'           => $brand->slug,
+                        'logo'           => $brand->logo,
+                        'products_count' => $brandCounts[$brand->id] ?? 0,
+                    ])
+                    ->all();
+
+                // 3. Sản phẩm trang hiện tại (dùng Indexed UNION siêu tốc)
+                $baseQuery = $this->catalogService->buildQuery(
+                    $request,
+                    forcedCategoryIds: $allCatIds,
+                    includeSearchKeywordParam: true
+                );
+
+                $total = (int) (clone $baseQuery)->count('products.id');
+                $idSlice = $total > 0
+                    ? (clone $baseQuery)->select('products.id')->forPage($page, ProductCatalogService::PER_PAGE)->pluck('id')->all()
+                    : [];
+
+                $models = !empty($idSlice)
+                    ? Product::whereIn('id', array_map('intval', $idSlice))
+                        ->select(ProductCatalogService::PRODUCT_CARD_COLUMNS)
+                        ->with(['category:id,name,slug', 'brand:id,name,slug', 'thumbnailMedia'])
+                        ->orderByRaw('FIELD(id, ' . implode(',', array_map('intval', $idSlice)) . ')')
+                        ->get()
+                    : collect();
+
+                return [
+                    'breadcrumbs' => $bcList,
+                    'brands'      => $brandsArr,
+                    'total'       => $total,
+                    'items'       => ProductCatalogService::serializeProductCards($models),
+                ];
+            });
+
+            $breadcrumbs = array_map(fn ($b) => (object) $b, $catPayload['breadcrumbs'] ?? []);
+            $brands = collect($catPayload['brands'] ?? [])->map(fn ($b) => (object) $b);
+            $items = ProductCatalogService::deserializeProductCards($catPayload['items'] ?? []);
+
+            $queryParams = $request->query();
+            unset($queryParams['page']);
+            $products = new WpLengthAwarePaginator(
+                $items,
+                (int) ($catPayload['total'] ?? 0),
+                ProductCatalogService::PER_PAGE,
+                $page,
+                [
+                    'path'  => "/{$category->slug}",
+                    'query' => $queryParams,
+                ]
+            );
+            $products->setWpBaseSlashedPath("/{$category->slug}/");
+        } else {
+            // Trường hợp có lọc / tìm kiếm / sắp xếp
+            $brands = ProductCatalogService::getFilterBrandsWithCounts(
+                "category_brands_v{$ver}_{$category->id}",
+                $allCatIds
+            );
+
+            $baseQuery = $this->catalogService->buildQuery(
+                $request,
+                forcedCategoryIds: $allCatIds,
+                includeSearchKeywordParam: true
+            );
+
+            $products = $this->catalogService->paginateDeferred(
+                $baseQuery,
+                $page,
+                ProductCatalogService::PER_PAGE,
+                "/{$category->slug}/",
+                $request->query()
+            );
+
+            $breadcrumbs = [];
+            $cursor = $category;
+            $visited = [];
+            while ($cursor && !isset($visited[$cursor->id])) {
+                $visited[$cursor->id] = true;
+                array_unshift($breadcrumbs, $cursor);
+                $cursor = $cursor->parent_id ? Category::select(['id', 'name', 'slug', 'parent_id'])->find($cursor->parent_id) : null;
+            }
+        }
 
         if ($page > 1 && $products->isEmpty()) {
             abort(404);
         }
 
         $totalProducts = $products->total();
-        $maxPrice = ShopController::getMaxPrice();
-
-        // Build full ancestor breadcrumb trail from root down to current category
-        $breadcrumbs = [];
-        $cursor = $category;
-        $visited = [];
-        while ($cursor && !isset($visited[$cursor->id])) {
-            $visited[$cursor->id] = true;
-            array_unshift($breadcrumbs, $cursor);
-            $cursor = $cursor->parent_id ? Category::select(['id', 'name', 'slug', 'parent_id'])->find($cursor->parent_id) : null;
-        }
-
         $lastPage = max(1, $products->lastPage());
         $baseTitle = $category->meta_title ?: ($category->name . ' - Hải Phòng Tech');
         $canonical = WpUrl::categoryUrl($category->slug);
@@ -94,7 +183,7 @@ class CategoryController extends Controller
                 ->get();
         }
 
-        return view('clients.pages.categories.show', compact(
+        $response = response()->view('clients.pages.categories.show', compact(
             'category',
             'breadcrumbs',
             'seoCategory',
@@ -105,5 +194,11 @@ class CategoryController extends Controller
             'maxPrice',
             'viewedProducts'
         ));
+
+        if ($isDefaultCategoryView) {
+            $response->header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+        }
+
+        return $response;
     }
 }

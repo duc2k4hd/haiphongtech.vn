@@ -24,77 +24,30 @@ class ShopController extends Controller
     }
 
     /**
-     * Lấy danh sách danh mục cha bên Sidebar kèm số lượng sản phẩm (In-memory & Cached)
+     * Lấy danh sách danh mục cha bên Sidebar kèm số lượng sản phẩm (từ bundle cache duy nhất)
      */
     public static function getSidebarCategories()
     {
-        $data = Cache::remember('shop_sidebar_categories', 3600, function () {
-            $allCats = Category::where('type', 'product')
-                ->where('status', 'active')
-                ->select(['id', 'name', 'slug', 'parent_id', 'icon', 'position'])
-                ->orderBy('position', 'asc')
-                ->get();
-
-            if ($allCats->isEmpty()) {
-                return [];
-            }
-
-            $childrenMap = [];
-            foreach ($allCats as $c) {
-                $pId = $c->parent_id ?: 0;
-                $childrenMap[$pId][] = $c->id;
-            }
-
-            $getDescendantIds = function ($parentId) use (&$getDescendantIds, &$childrenMap) {
-                $ids = [$parentId];
-                if (isset($childrenMap[$parentId])) {
-                    foreach ($childrenMap[$parentId] as $childId) {
-                        $ids = array_merge($ids, $getDescendantIds($childId));
-                    }
-                }
-                return $ids;
-            };
-
-            $productCounts = ProductCatalogService::getProductCountsByCategory();
-
-            $parents = $allCats->whereNull('parent_id');
-            $result = [];
-            foreach ($parents as $parent) {
-                $allIds = $getDescendantIds($parent->id);
-                $pCount = 0;
-                foreach ($allIds as $cid) {
-                    $pCount += $productCounts[$cid] ?? 0;
-                }
-                $result[] = [
-                    'id'             => $parent->id,
-                    'name'           => $parent->name,
-                    'slug'           => $parent->slug,
-                    'icon'           => $parent->icon,
-                    'products_count' => $pCount,
-                ];
-            }
-            return $result;
-        });
-
-        return collect($data)->map(fn($item) => (object) $item);
+        $bundle = ProductCatalogService::getShopSidebarBundle();
+        return collect($bundle['parent_categories'] ?? [])->map(fn ($item) => (object) $item);
     }
 
     /**
-     * Lấy danh sách thương hiệu kèm số lượng sản phẩm (Cached)
+     * Lấy danh sách thương hiệu kèm số lượng sản phẩm (từ bundle cache duy nhất)
      */
     public static function getFilterBrands()
     {
-        return ProductCatalogService::getFilterBrandsWithCounts('shop_filter_brands');
+        $bundle = ProductCatalogService::getShopSidebarBundle();
+        return collect($bundle['brands'] ?? [])->map(fn ($item) => (object) $item);
     }
 
     /**
-     * Lấy mức giá cao nhất của sản phẩm (Cached)
+     * Lấy mức giá cao nhất của sản phẩm (từ bundle cache duy nhất)
      */
     public static function getMaxPrice()
     {
-        return Cache::remember('shop_max_price', 3600, function () {
-            return Product::published()->max('price') ?? 0;
-        });
+        $bundle = ProductCatalogService::getShopSidebarBundle();
+        return $bundle['max_price'] ?? 0;
     }
 
     public function countProducts(Request $request)
@@ -167,20 +120,26 @@ class ShopController extends Controller
         ?Brand $activeBrand = null,
         ?ProductTag $activeProductTag = null
     ) {
-        $parentCategories = self::getSidebarCategories();
-        $brands = self::getFilterBrands();
-        $maxPrice = self::getMaxPrice();
+        $bundle = ProductCatalogService::getShopSidebarBundle();
+        $parentCategories = collect($bundle['parent_categories'] ?? [])->map(fn ($item) => (object) $item);
+        $brands = collect($bundle['brands'] ?? [])->map(fn ($item) => (object) $item);
+        $maxPrice = $bundle['max_price'] ?? 0;
 
         $forcedBrandId = $activeBrand?->id;
         $forcedTagId = $activeProductTag?->id;
 
         if ($activeBrand) {
             $basePath = "/{$activeBrand->slug}/";
+            $scopeKey = "brand_{$activeBrand->id}";
         } elseif ($activeProductTag) {
             $basePath = "/tag-san-pham/{$activeProductTag->slug}/";
+            $scopeKey = "tag_{$activeProductTag->id}";
         } else {
             $basePath = '/shop/';
+            $scopeKey = 'shop';
         }
+
+        $isDefaultArchive = empty(array_diff_key($request->query(), ['page' => true]));
 
         $baseQuery = $this->catalogService->buildQuery(
             $request,
@@ -189,13 +148,22 @@ class ShopController extends Controller
             forcedProductTagId: $forcedTagId
         );
 
-        $products = $this->catalogService->paginateDeferred(
-            $baseQuery,
-            max(1, $page),
-            ProductCatalogService::PER_PAGE,
-            $basePath,
-            $request->query()
-        );
+        $products = $isDefaultArchive
+            ? $this->catalogService->paginateCachedArchive(
+                $scopeKey,
+                $baseQuery,
+                max(1, $page),
+                ProductCatalogService::PER_PAGE,
+                $basePath,
+                $request->query()
+            )
+            : $this->catalogService->paginateDeferred(
+                $baseQuery,
+                max(1, $page),
+                ProductCatalogService::PER_PAGE,
+                $basePath,
+                $request->query()
+            );
 
         if ($page > 1 && $products->isEmpty()) {
             abort(404);
@@ -217,7 +185,7 @@ class ShopController extends Controller
                 ->get();
         }
 
-        return view('clients.pages.shop.index', compact(
+        $response = response()->view('clients.pages.shop.index', compact(
             'parentCategories',
             'brands',
             'products',
@@ -228,6 +196,12 @@ class ShopController extends Controller
             'activeProductTag',
             'seoArchive'
         ));
+
+        if ($isDefaultArchive) {
+            $response->header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+        }
+
+        return $response;
     }
 
     public function loadMore(Request $request)
@@ -416,7 +390,11 @@ class ShopController extends Controller
             ];
         }
 
-        $shopPage = Page::where('slug', 'shop')->first();
+        $shopPageArr = Cache::remember('shop_page_meta_v1', 3600, function () {
+            $p = Page::where('slug', 'shop')->first();
+            return $p ? $p->only(['meta_title', 'meta_description', 'meta_robots', 'schema_json']) : [];
+        });
+        $shopPage = !empty($shopPageArr) ? (object) $shopPageArr : null;
         $baseTitle = $shopPage?->meta_title ?: 'Shop - Hải Phòng Tech';
         return [
             'h1'              => 'Cửa hàng',

@@ -159,6 +159,15 @@ class WarmupCacheCommand extends Command
         });
         $this->line('  ✓ Homepage category sections & banners cached');
 
+        // 5. Warm Shop Sidebar Bundle & Category Descendants Map
+        Category::getDescendantsMap('product');
+        \App\Services\Catalog\ProductCatalogService::getShopSidebarBundle();
+        $catalogService = app(\App\Services\Catalog\ProductCatalogService::class);
+        $shopReq = \Illuminate\Http\Request::create('/shop/', 'GET');
+        $shopQuery = $catalogService->buildQuery($shopReq);
+        $catalogService->paginateCachedArchive('shop', $shopQuery, 1, \App\Services\Catalog\ProductCatalogService::PER_PAGE, '/shop/', []);
+        $this->line('  ✓ Shop sidebar bundle & /shop/ page 1 cached');
+
         $this->info('Cache warm-up completed successfully! All pages are now primed for sub-0.1s load times.');
         return 0;
     }
