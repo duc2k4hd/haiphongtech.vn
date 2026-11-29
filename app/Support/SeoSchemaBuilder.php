@@ -50,7 +50,92 @@ class SeoSchemaBuilder
     }
 
     /**
-     * Trích xuất thông số kỹ thuật từ bảng HTML hoặc mảng attributes của sản phẩm thành PropertyValue[].
+     * Canonical Organization + OnlineStore entity dùng chung toàn site (chuẩn Google 2025–2026 & GEO Entity Graph).
+     */
+    private static function buildOrganizationNode(array $info, string $contactType = 'customer service'): array
+    {
+        $baseUrl = $info['baseUrl'];
+
+        return [
+            '@type'                   => ['Organization', 'OnlineStore'],
+            '@id'                     => $baseUrl . '/#organization',
+            'name'                    => $info['siteName'],
+            'legalName'               => $info['companyName'],
+            'url'                     => $baseUrl . '/',
+            'logo'                    => [
+                '@type'  => 'ImageObject',
+                '@id'    => $baseUrl . '/#logo',
+                'url'    => $info['logoUrl'],
+                'width'  => 600,
+                'height' => 200,
+            ],
+            'image'                   => $info['ogImage'],
+            'email'                   => $info['email'],
+            'telephone'               => $info['hotline'],
+            'areaServed'              => 'VN',
+            'knowsAbout'              => [
+                'Thiết bị tự động hóa công nghiệp',
+                'PLC',
+                'Biến tần',
+                'Cảm biến công nghiệp',
+                'Màn hình HMI',
+                'Động cơ Servo',
+                'Rơ le bán dẫn',
+                'Thiết bị điện công nghiệp',
+            ],
+            'address'                 => [
+                '@type'           => 'PostalAddress',
+                'streetAddress'   => $info['address'],
+                'addressLocality' => 'Hải Phòng',
+                'addressRegion'   => 'Hải Phòng',
+                'postalCode'      => '180000',
+                'addressCountry'  => 'VN',
+            ],
+            'contactPoint'            => [
+                [
+                    '@type'             => 'ContactPoint',
+                    'telephone'         => $info['hotline'],
+                    'contactType'       => $contactType,
+                    'availableLanguage' => ['Vietnamese'],
+                    'areaServed'        => 'VN',
+                ],
+            ],
+            'sameAs'                  => $info['sameAs'],
+            'hasMerchantReturnPolicy' => [
+                '@type'                => 'MerchantReturnPolicy',
+                '@id'                  => $baseUrl . '/#returnpolicy',
+                'applicableCountry'    => 'VN',
+                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                'merchantReturnDays'   => 7,
+                'returnMethod'         => 'https://schema.org/ReturnByMail',
+                'returnFees'           => 'https://schema.org/FreeReturn',
+                'refundType'           => 'https://schema.org/FullRefund',
+            ],
+        ];
+    }
+
+    private static function buildWebSiteNode(array $info): array
+    {
+        $baseUrl = $info['baseUrl'];
+
+        return [
+            '@type'           => 'WebSite',
+            '@id'             => $baseUrl . '/#website',
+            'url'             => $baseUrl . '/',
+            'name'            => $info['siteName'],
+            'alternateName'   => $info['companyName'],
+            'publisher'       => ['@id' => $baseUrl . '/#organization'],
+            'inLanguage'      => 'vi-VN',
+            'potentialAction' => [
+                '@type'       => 'SearchAction',
+                'target'      => WpUrl::shopUrl() . '?q={search_term_string}',
+                'query-input' => 'required name=search_term_string',
+            ],
+        ];
+    }
+
+    /**
+     * Trích xuất thông số kỹ thuật từ bảng HTML hoặc thông tin sản phẩm thành PropertyValue[].
      */
     public static function extractProductSpecs(Product $product): array
     {
@@ -64,7 +149,7 @@ class SeoSchemaBuilder
                 return;
             }
             $lowerName = mb_strtolower($name, 'UTF-8');
-            if (in_array($lowerName, ['thông số', 'đặc tính sản phẩm', 'attribute', 'parameter'], true)) {
+            if (in_array($lowerName, ['thông số', 'đặc tính sản phẩm', 'attribute', 'parameter', 'copyright'], true)) {
                 return;
             }
             if (isset($seen[$lowerName])) {
@@ -85,7 +170,6 @@ class SeoSchemaBuilder
             $addProp('Thương hiệu', (string) $product->brand->name);
         }
 
-        // Trích xuất từ bảng <table> trong content / specifications nếu có
         $htmlSource = (string) ($product->specifications ?? '') . "\n" . (string) ($product->content ?? '');
         if ($htmlSource !== '' && stripos($htmlSource, '<tr') !== false) {
             if (preg_match_all('/<tr[^>]*>\s*<t[hd][^>]*>(.*?)<\/t[hd]>\s*<t[hd][^>]*>(.*?)<\/t[hd]>/is', $htmlSource, $matches, PREG_SET_ORDER)) {
@@ -102,8 +186,8 @@ class SeoSchemaBuilder
     }
 
     /**
-     * Schema JSON-LD chuẩn cho Trang Chi Tiết Sản Phẩm:
-     * Organization + OnlineStore + WebSite + WebPage + BreadcrumbList + ImageObject + Product.
+     * Schema JSON-LD chuẩn Google Search Central (2025–2026) & GEO cho Trang Chi Tiết Sản Phẩm:
+     * Organization/OnlineStore + WebSite + WebPage + BreadcrumbList + ImageObject + Product.
      */
     public static function forProduct(Product $product, array $ctx): array
     {
@@ -127,55 +211,65 @@ class SeoSchemaBuilder
         $sku = trim((string) ($product->sku ?: ('HPT-' . $product->id)));
         $specs = self::extractProductSpecs($product);
 
-        $productNode = [
-            '@type'       => 'Product',
-            '@id'         => $productUrl . '#product',
-            'name'        => $product->name,
-            'description' => $description,
-            'sku'         => $sku,
-            'mpn'         => $sku,
-            'brand'       => [
-                '@type' => 'Brand',
-                'name'  => $product->brand?->name ?? $info['siteName'],
-            ],
-            'image'       => array_values(array_unique($galleryUrls)),
-            'offers'      => [
-                '@type'           => 'Offer',
-                'priceCurrency'   => 'VND',
-                'price'           => (string) ((int) round($effectivePrice)),
-                'priceValidUntil' => now('Asia/Ho_Chi_Minh')->addYear()->format('Y-m-d'),
-                'availability'    => 'https://schema.org/InStock',
-                'itemCondition'   => 'https://schema.org/NewCondition',
-                'url'             => $productUrl,
-                'seller'          => ['@id' => $baseUrl . '#onlinestore'],
-                'shippingDetails' => [
-                    '@type'               => 'OfferShippingDetails',
-                    'shippingRate'        => [
-                        '@type'    => 'MonetaryAmount',
-                        'value'    => '0',
-                        'currency' => 'VND',
+        // Offer chuẩn Google Merchant Listings:
+        // - unitCode dùng chuẩn UN/CEFACT "DAY" (không dùng "d")
+        // - Chỉ xuất "price" khi giá > 0 (tránh vi phạm chính sách Google với sản phẩm "Liên hệ báo giá")
+        $offerNode = [
+            '@type'                   => 'Offer',
+            'priceCurrency'           => 'VND',
+            'availability'            => 'https://schema.org/InStock',
+            'itemCondition'           => 'https://schema.org/NewCondition',
+            'url'                     => $productUrl,
+            'seller'                  => ['@id' => $baseUrl . '/#organization'],
+            'hasMerchantReturnPolicy' => ['@id' => $baseUrl . '/#returnpolicy'],
+            'shippingDetails'         => [
+                '@type'               => 'OfferShippingDetails',
+                'shippingRate'        => [
+                    '@type'    => 'MonetaryAmount',
+                    'value'    => '0',
+                    'currency' => 'VND',
+                ],
+                'shippingDestination' => [
+                    '@type'          => 'DefinedRegion',
+                    'addressCountry' => 'VN',
+                ],
+                'deliveryTime'        => [
+                    '@type'        => 'ShippingDeliveryTime',
+                    'handlingTime' => [
+                        '@type'    => 'QuantitativeValue',
+                        'minValue' => 0,
+                        'maxValue' => 1,
+                        'unitCode' => 'DAY',
                     ],
-                    'shippingDestination' => [
-                        '@type'          => 'DefinedRegion',
-                        'addressCountry' => 'VN',
-                    ],
-                    'deliveryTime'        => [
-                        '@type'        => 'ShippingDeliveryTime',
-                        'handlingTime' => [
-                            '@type'    => 'QuantitativeValue',
-                            'minValue' => 0,
-                            'maxValue' => 1,
-                            'unitCode' => 'd',
-                        ],
-                        'transitTime'  => [
-                            '@type'    => 'QuantitativeValue',
-                            'minValue' => 1,
-                            'maxValue' => 3,
-                            'unitCode' => 'd',
-                        ],
+                    'transitTime'  => [
+                        '@type'    => 'QuantitativeValue',
+                        'minValue' => 1,
+                        'maxValue' => 3,
+                        'unitCode' => 'DAY',
                     ],
                 ],
             ],
+        ];
+
+        if ($effectivePrice > 0) {
+            $offerNode['price'] = (string) ((int) round($effectivePrice));
+            $offerNode['priceValidUntil'] = now('Asia/Ho_Chi_Minh')->addYear()->format('Y-m-d');
+        }
+
+        $productNode = [
+            '@type'            => 'Product',
+            '@id'              => $productUrl . '#product',
+            'name'             => $product->name,
+            'description'      => $description,
+            'sku'              => $sku,
+            'mpn'              => $sku,
+            'category'         => $product->category?->name ?? 'Thiết bị tự động hóa',
+            'brand'            => [
+                '@type' => 'Brand',
+                'name'  => $product->brand?->name ?? $info['siteName'],
+            ],
+            'image'            => array_values(array_unique($galleryUrls)),
+            'offers'           => $offerNode,
             'mainEntityOfPage' => ['@id' => $productUrl . '#webpage'],
         ];
 
@@ -186,52 +280,8 @@ class SeoSchemaBuilder
         return [
             '@context' => 'https://schema.org',
             '@graph'   => [
-                [
-                    '@type'        => 'Organization',
-                    '@id'          => $baseUrl . '#organization',
-                    'name'         => $info['siteName'],
-                    'url'          => $baseUrl,
-                    'logo'         => $info['logoUrl'],
-                    'email'        => $info['email'],
-                    'address'      => [
-                        '@type'           => 'PostalAddress',
-                        'streetAddress'   => $info['address'],
-                        'addressLocality' => 'Hải Phòng',
-                        'addressRegion'   => 'Hải Phòng',
-                        'postalCode'      => '180000',
-                        'addressCountry'  => 'VN',
-                    ],
-                    'contactPoint' => [
-                        [
-                            '@type'       => 'ContactPoint',
-                            'telephone'   => $info['hotline'],
-                            'contactType' => 'customer service',
-                        ],
-                    ],
-                ],
-                [
-                    '@type'                   => 'OnlineStore',
-                    '@id'                     => $baseUrl . '#onlinestore',
-                    'name'                    => $info['siteName'],
-                    'url'                     => $baseUrl,
-                    'hasMerchantReturnPolicy' => [
-                        '@type'                => 'MerchantReturnPolicy',
-                        'applicableCountry'    => 'VN',
-                        'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
-                        'merchantReturnDays'   => 7,
-                        'returnMethod'         => 'https://schema.org/ReturnByMail',
-                        'returnFees'           => 'https://schema.org/FreeReturn',
-                        'refundType'           => 'https://schema.org/FullRefund',
-                    ],
-                ],
-                [
-                    '@type'      => 'WebSite',
-                    '@id'        => $baseUrl . '#website',
-                    'url'        => $baseUrl . '/',
-                    'name'       => $info['siteName'],
-                    'publisher'  => ['@id' => $baseUrl . '#organization'],
-                    'inLanguage' => 'vi-VN',
-                ],
+                self::buildOrganizationNode($info, 'customer service'),
+                self::buildWebSiteNode($info),
                 [
                     '@type'              => 'WebPage',
                     '@id'                => $productUrl . '#webpage',
@@ -241,9 +291,10 @@ class SeoSchemaBuilder
                     'datePublished'      => $publishedIso,
                     'dateModified'       => $modifiedIso,
                     'inLanguage'         => 'vi-VN',
-                    'isPartOf'           => ['@id' => $baseUrl . '#website'],
+                    'isPartOf'           => ['@id' => $baseUrl . '/#website'],
                     'primaryImageOfPage' => ['@id' => $productUrl . '#primaryimage'],
                     'breadcrumb'         => ['@id' => $productUrl . '#breadcrumb'],
+                    'mainEntity'         => ['@id' => $productUrl . '#product'],
                 ],
                 [
                     '@type'           => 'BreadcrumbList',
@@ -264,8 +315,8 @@ class SeoSchemaBuilder
     }
 
     /**
-     * Schema JSON-LD chuẩn cho Trang Danh Mục Sản Phẩm & Trang Cửa Hàng:
-     * Organization + WebSite + WebPage + LocalBusiness + BreadcrumbList + ItemList.
+     * Schema JSON-LD chuẩn Google Search Central & GEO cho Trang Danh Mục Sản Phẩm & Trang Cửa Hàng:
+     * Organization/OnlineStore + WebSite + CollectionPage + LocalBusiness + BreadcrumbList + ItemList.
      */
     public static function forCatalogArchive(array $ctx): array
     {
@@ -284,75 +335,19 @@ class SeoSchemaBuilder
         return [
             '@context' => 'https://schema.org',
             '@graph'   => [
+                self::buildOrganizationNode($info, 'customer service'),
+                self::buildWebSiteNode($info),
                 [
-                    '@type'        => 'Organization',
-                    '@id'          => $baseUrl . '#organization',
-                    'name'         => $info['siteName'],
-                    'image'        => $info['ogImage'],
-                    'url'          => $baseUrl,
-                    'logo'         => [
-                        '@type'  => 'ImageObject',
-                        'url'    => $info['logoUrl'],
-                        'width'  => 600,
-                        'height' => 200,
-                    ],
-                    'email'        => $info['email'],
-                    'telephone'    => $info['hotline'],
-                    'address'      => [
-                        '@type'           => 'PostalAddress',
-                        'streetAddress'   => $info['address'],
-                        'addressLocality' => 'Hải Phòng',
-                        'addressRegion'   => 'Hải Phòng',
-                        'postalCode'      => '180000',
-                        'addressCountry'  => 'VN',
-                    ],
-                    'contactPoint' => [
-                        [
-                            '@type'             => 'ContactPoint',
-                            'telephone'         => $info['hotline'],
-                            'contactType'       => 'customer service',
-                            'availableLanguage' => ['Vietnamese'],
-                            'areaServed'        => 'VN',
-                        ],
-                    ],
-                    'sameAs'       => $info['sameAs'],
-                    'makesOffer'   => [
-                        '@type'           => 'OfferCatalog',
-                        'name'            => 'Thiết bị điện & Tự động hóa công nghiệp ' . $info['siteName'],
-                        'itemListElement' => [
-                            '@type'       => 'Offer',
-                            'itemOffered' => [
-                                '@type' => 'Thing',
-                                'name'  => 'PLC, Biến tần, Cảm biến, HMI, Servo, Rơ le công nghiệp chính hãng',
-                                'url'   => WpUrl::shopUrl(),
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    '@type'           => 'WebSite',
-                    '@id'             => $baseUrl . '#website',
-                    'url'             => $baseUrl,
-                    'name'            => $info['siteName'],
-                    'alternateName'   => $info['companyName'],
-                    'inLanguage'      => 'vi-VN',
-                    'publisher'       => ['@id' => $baseUrl . '#organization'],
-                    'potentialAction' => [
-                        '@type'       => 'SearchAction',
-                        'target'      => WpUrl::shopUrl() . '?q={search_term_string}',
-                        'query-input' => 'required name=search_term_string',
-                    ],
-                ],
-                [
-                    '@type'              => 'WebPage',
+                    '@type'              => 'CollectionPage',
                     '@id'                => $pageUrl . '#webpage',
                     'url'                => $pageUrl,
                     'name'               => $pageName,
                     'description'        => $pageDesc,
                     'inLanguage'         => 'vi-VN',
-                    'isPartOf'           => ['@id' => $baseUrl . '#website'],
-                    'about'              => ['@id' => $baseUrl . '#organization'],
+                    'isPartOf'           => ['@id' => $baseUrl . '/#website'],
+                    'about'              => ['@id' => $baseUrl . '/#organization'],
                     'breadcrumb'         => ['@id' => $pageUrl . '#breadcrumb'],
+                    'mainEntity'         => ['@id' => $pageUrl . '#itemlist'],
                     'primaryImageOfPage' => [
                         '@type' => 'ImageObject',
                         'url'   => $pageImage,
@@ -362,14 +357,11 @@ class SeoSchemaBuilder
                 ],
                 [
                     '@type'                     => 'LocalBusiness',
-                    '@id'                       => $baseUrl . '#localbusiness',
+                    '@id'                       => $baseUrl . '/#localbusiness',
                     'name'                      => $info['siteName'],
                     'image'                     => $info['ogImage'],
-                    'logo'                      => [
-                        '@type' => 'ImageObject',
-                        'url'   => $info['logoUrl'],
-                    ],
-                    'url'                       => $baseUrl,
+                    'logo'                      => ['@id' => $baseUrl . '/#logo'],
+                    'url'                       => $baseUrl . '/',
                     'telephone'                 => $info['hotline'],
                     'email'                     => $info['email'],
                     'priceRange'                => '₫₫',
@@ -383,8 +375,8 @@ class SeoSchemaBuilder
                     ],
                     'geo'                       => [
                         '@type'     => 'GeoCoordinates',
-                        'latitude'  => '20.8449',
-                        'longitude' => '106.6881',
+                        'latitude'  => 20.8449,
+                        'longitude' => 106.6881,
                     ],
                     'openingHoursSpecification' => [
                         [
@@ -415,8 +407,8 @@ class SeoSchemaBuilder
     }
 
     /**
-     * Schema JSON-LD chuẩn ngành Kỹ thuật & Tự Động Hóa cho Trang Chi Tiết Bài Viết:
-     * Organization + WebSite + WebPage + ImageObject + BreadcrumbList + TechArticle/BlogPosting.
+     * Schema JSON-LD chuẩn Google Search Central & GEO ngành Tự Động Hóa cho Trang Chi Tiết Bài Viết:
+     * Organization/OnlineStore + WebSite + WebPage + ImageObject + BreadcrumbList + TechArticle/BlogPosting.
      */
     public static function forPost(Post $post, array $ctx): array
     {
@@ -468,50 +460,8 @@ class SeoSchemaBuilder
         return [
             '@context' => 'https://schema.org',
             '@graph'   => [
-                [
-                    '@type'        => 'Organization',
-                    '@id'          => $baseUrl . '#organization',
-                    'name'         => $info['siteName'],
-                    'url'          => $baseUrl,
-                    'logo'         => [
-                        '@type'  => 'ImageObject',
-                        'url'    => $info['logoUrl'],
-                        'width'  => 600,
-                        'height' => 200,
-                    ],
-                    'email'        => $info['email'],
-                    'address'      => [
-                        '@type'           => 'PostalAddress',
-                        'streetAddress'   => $info['address'],
-                        'addressLocality' => 'Hải Phòng',
-                        'addressRegion'   => 'Hải Phòng',
-                        'postalCode'      => '180000',
-                        'addressCountry'  => 'VN',
-                    ],
-                    'contactPoint' => [
-                        [
-                            '@type'             => 'ContactPoint',
-                            'telephone'         => $info['hotline'],
-                            'contactType'       => 'technical support',
-                            'availableLanguage' => ['Vietnamese'],
-                            'areaServed'        => 'VN',
-                        ],
-                    ],
-                    'sameAs'       => $info['sameAs'],
-                ],
-                [
-                    '@type'           => 'WebSite',
-                    '@id'             => $baseUrl . '#website',
-                    'url'             => $baseUrl . '/',
-                    'name'            => $info['siteName'],
-                    'publisher'       => ['@id' => $baseUrl . '#organization'],
-                    'inLanguage'      => 'vi-VN',
-                    'potentialAction' => [
-                        '@type'       => 'SearchAction',
-                        'target'      => WpUrl::shopUrl() . '?q={search_term_string}',
-                        'query-input' => 'required name=search_term_string',
-                    ],
-                ],
+                self::buildOrganizationNode($info, 'technical support'),
+                self::buildWebSiteNode($info),
                 [
                     '@type'              => 'WebPage',
                     '@id'                => $postUrl . '#webpage',
@@ -521,9 +471,10 @@ class SeoSchemaBuilder
                     'datePublished'      => $publishedIso,
                     'dateModified'       => $modifiedIso,
                     'inLanguage'         => 'vi-VN',
-                    'isPartOf'           => ['@id' => $baseUrl . '#website'],
+                    'isPartOf'           => ['@id' => $baseUrl . '/#website'],
                     'primaryImageOfPage' => ['@id' => $postUrl . '#primaryimage'],
                     'breadcrumb'         => ['@id' => $postUrl . '#breadcrumb'],
+                    'mainEntity'         => ['@id' => $postUrl . '#article'],
                 ],
                 [
                     '@type'   => 'ImageObject',
@@ -550,18 +501,19 @@ class SeoSchemaBuilder
                     'wordCount'        => $wordCount,
                     'datePublished'    => $publishedIso,
                     'dateModified'     => $modifiedIso,
-                    'image'            => ['@id' => $postUrl . '#primaryimage'],
+                    'image'            => [['@id' => $postUrl . '#primaryimage']],
                     'author'           => [
                         '@type'    => 'Person',
                         'name'     => $authorName,
+                        'url'      => $baseUrl . '/gioi-thieu',
                         'jobTitle' => 'Kỹ sư Tự động hóa',
-                        'worksFor' => ['@id' => $baseUrl . '#organization'],
+                        'worksFor' => ['@id' => $baseUrl . '/#organization'],
                     ],
-                    'publisher'        => ['@id' => $baseUrl . '#organization'],
+                    'publisher'        => ['@id' => $baseUrl . '/#organization'],
                     'mainEntityOfPage' => ['@id' => $postUrl . '#webpage'],
                     'about'            => [
                         '@type' => 'Thing',
-                        'name'  => 'Thiết bị điện & Tự động hóa công nghiệp',
+                        'name'  => $post->category?->name ?: 'Thiết bị điện & Tự động hóa công nghiệp',
                     ],
                 ],
             ],

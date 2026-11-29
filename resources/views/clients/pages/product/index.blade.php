@@ -145,7 +145,6 @@
     {{-- Standard SEO Meta Tags --}}
     <meta name="description" content="{{ $metaDescription }}">
     <meta name="robots" content="{{ $productRobots }}">
-    <meta name="keywords" content="{{ $keywordsStr }}">
 
     {{-- Canonical & Alternates --}}
     <link rel="canonical" href="{{ $productUrl }}">
@@ -166,8 +165,10 @@
     <meta property="og:image:height" content="600">
     <meta property="og:image:alt" content="{{ $product->name }}">
     <meta property="og:image:type" content="{{ $mainImageMime }}">
-    <meta property="product:price:amount" content="{{ $priceInt }}">
-    <meta property="product:price:currency" content="VND">
+    @if($priceInt > 0)
+        <meta property="product:price:amount" content="{{ $priceInt }}">
+        <meta property="product:price:currency" content="VND">
+    @endif
     <meta property="product:availability" content="instock">
     <meta property="product:brand" content="{{ $product->brand?->name ?? 'Hải Phòng Tech' }}">
     <meta property="product:retailer_item_id" content="{{ $product->sku ?: ('HPT-' . $product->id) }}">

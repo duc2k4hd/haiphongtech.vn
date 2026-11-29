@@ -60,7 +60,6 @@
         <meta name="description" content="{{ $shopDesc }}">
     @endif
     <meta name="robots" content="{{ $shopRobots }}">
-    <meta name="keywords" content="{{ $shopKeywords }}">
 
     @if(!empty($shopCanonical))
         <link rel="canonical" href="{{ $shopCanonical }}">

@@ -73,7 +73,6 @@
         <meta name="description" content="{{ $catDesc }}">
     @endif
     <meta name="robots" content="{{ $catRobots }}">
-    <meta name="keywords" content="{{ $catKeywords }}">
 
     @if(!empty($catCanonical))
         <link rel="canonical" href="{{ $catCanonical }}">
