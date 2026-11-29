@@ -46,82 +46,65 @@
         }
     }
 
-    $adaptedSchema = $seoCategory['schema_json'] ?? \App\Support\WpUrl::adaptSchemaJson($category->schema_json);
-    $fallbackSchema = [
-        '@context' => 'https://schema.org',
-        '@graph' => [
-            [
-                '@type' => 'Organization',
-                '@id'   => \App\Support\WpUrl::absolute('/') . '#organization',
-                'name'  => $companyName,
-                'url'   => \App\Support\WpUrl::absolute('/'),
-                'logo'  => ['@type' => 'ImageObject', 'url' => $logoUrl],
-                'email' => $email,
-                'telephone' => $hotline,
-                'sameAs' => array_values(array_filter([$fbUrl, $zaloUrl])),
-            ],
-            [
-                '@type' => 'WebPage',
-                '@id'   => $catUrl . '#webpage',
-                'url'   => $catUrl,
-                'name'  => $catTitle,
-                'inLanguage' => 'vi',
-                'breadcrumb' => ['@id' => $catUrl . '#breadcrumb'],
-            ],
-            [
-                '@type' => 'BreadcrumbList',
-                '@id'   => $catUrl . '#breadcrumb',
-                'itemListElement' => $crumbItems,
-            ],
-            [
-                '@type' => 'ItemList',
-                '@id'   => $catUrl . '#itemlist',
-                'url'   => $catUrl,
-                'name'  => 'Danh sách sản phẩm ' . $category->name,
-                'numberOfItems' => count($itemList),
-                'itemListElement' => $itemList,
-            ],
-        ],
-    ];
+    $catImageAbs = \App\Support\WpUrl::absolute($catImage);
+    $catImageMime = \App\Support\SeoSchemaBuilder::detectImageMime($catImageAbs);
+    $catUpdatedIso = $category->updated_at
+        ? $category->updated_at->timezone('Asia/Ho_Chi_Minh')->toIso8601String()
+        : now('Asia/Ho_Chi_Minh')->toIso8601String();
+
+    $categorySchemaGraph = \App\Support\SeoSchemaBuilder::forCatalogArchive([
+        'settings'      => $settings ?? null,
+        'url'           => $catCanonical ?: $catUrl,
+        'name'          => $category->name,
+        'description'   => $catDesc,
+        'image'         => $catImageAbs,
+        'breadcrumbs'   => $crumbItems,
+        'itemList'      => $itemList,
+        'listName'      => 'Danh sách sản phẩm ' . $category->name,
+        'datePublished' => $category->created_at ? $category->created_at->format('Y-m-d') : now('Asia/Ho_Chi_Minh')->format('Y-m-d'),
+        'dateModified'  => $category->updated_at ? $category->updated_at->format('Y-m-d') : now('Asia/Ho_Chi_Minh')->format('Y-m-d'),
+    ]);
 @endphp
 
 @section('title', $catTitle)
 
 @push('meta')
-    @if(!empty($catCanonical) && !str_contains(strtolower($catRobots), 'noindex'))
+    @if($catDesc !== '')
+        <meta name="description" content="{{ $catDesc }}">
+    @endif
+    <meta name="robots" content="{{ $catRobots }}">
+    <meta name="keywords" content="{{ $catKeywords }}">
+
+    @if(!empty($catCanonical))
         <link rel="canonical" href="{{ $catCanonical }}">
         <link rel="alternate" hreflang="vi" href="{{ $catCanonical }}">
         <link rel="alternate" hreflang="x-default" href="{{ $catCanonical }}">
     @endif
 
-    <meta name="keywords" content="{{ $catKeywords }}">
-    @if($catDesc !== '')
-        <meta name="description" content="{{ $catDesc }}">
-    @endif
-    <meta name="robots" content="{{ $catRobots }}">
-
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:type" content="website">
     <meta property="og:title" content="{{ $catTitle }}">
     @if($catDesc !== '')
         <meta property="og:description" content="{{ $catDesc }}">
     @endif
     <meta property="og:url" content="{{ $catCanonical ?: $catUrl }}">
-    <meta property="og:image" content="{{ $catImage }}">
-    <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ $brandName }}">
-    <meta property="og:locale" content="vi_VN">
+    <meta property="og:updated_time" content="{{ $catUpdatedIso }}">
+    <meta property="og:image" content="{{ $catImageAbs }}">
+    <meta property="og:image:secure_url" content="{{ $catImageAbs }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ $category->name }}">
+    <meta property="og:image:type" content="{{ $catImageMime }}">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $catTitle }}">
     @if($catDesc !== '')
         <meta name="twitter:description" content="{{ $catDesc }}">
     @endif
-    <meta name="twitter:image" content="{{ $catImage }}">
+    <meta name="twitter:image" content="{{ $catImageAbs }}">
 
-    @if(!empty($adaptedSchema))
-        <script type="application/ld+json">{!! $adaptedSchema !!}</script>
-    @else
-        <script type="application/ld+json">{!! json_encode($fallbackSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
-    @endif
+    <script type="application/ld+json">{!! json_encode($categorySchemaGraph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}</script>
 @endpush
 
 @push('styles')

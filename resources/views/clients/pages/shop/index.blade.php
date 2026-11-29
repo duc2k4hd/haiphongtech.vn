@@ -34,76 +34,64 @@
         }
     }
 
-    $adaptedSchema = $seoArchive['schema_json'] ?? null;
-    $fallbackSchema = [
-        '@context' => 'https://schema.org',
-        '@graph' => [
-            [
-                '@type' => 'Organization',
-                '@id'   => \App\Support\WpUrl::absolute('/') . '#organization',
-                'name'  => $companyName,
-                'url'   => \App\Support\WpUrl::absolute('/'),
-                'logo'  => ['@type' => 'ImageObject', 'url' => $logoUrl],
-                'email' => $email,
-                'telephone' => $hotline,
-                'sameAs' => array_values(array_filter([$fbUrl, $zaloUrl])),
-            ],
-            [
-                '@type' => 'WebPage',
-                '@id'   => $shopUrl . '#webpage',
-                'url'   => $shopUrl,
-                'name'  => $shopTitle,
-                'inLanguage' => 'vi',
-            ],
-            [
-                '@type' => 'ItemList',
-                '@id'   => $shopUrl . '#itemlist',
-                'url'   => $shopUrl,
-                'name'  => $pageH1,
-                'numberOfItems' => count($itemList),
-                'itemListElement' => $itemList,
-            ],
-        ],
+    $shopImageAbs = \App\Support\WpUrl::absolute($shopImage);
+    $shopImageMime = \App\Support\SeoSchemaBuilder::detectImageMime($shopImageAbs);
+    $shopCrumbs = [
+        ['@type' => 'ListItem', 'position' => 1, 'item' => ['@id' => \App\Support\WpUrl::absolute('/'), 'name' => 'Trang chủ']],
+        ['@type' => 'ListItem', 'position' => 2, 'item' => ['@id' => \App\Support\WpUrl::shopUrl(), 'name' => $breadcrumbName]],
     ];
+
+    $shopSchemaGraph = \App\Support\SeoSchemaBuilder::forCatalogArchive([
+        'settings'    => $settings ?? null,
+        'url'         => $shopCanonical ?: $shopUrl,
+        'name'        => $pageH1,
+        'description' => $shopDesc,
+        'image'       => $shopImageAbs,
+        'breadcrumbs' => $shopCrumbs,
+        'itemList'    => $itemList,
+        'listName'    => 'Danh sách sản phẩm ' . $pageH1,
+    ]);
 @endphp
 
 @section('title', $shopTitle)
 
 @push('meta')
-    @if(!empty($shopCanonical) && !str_contains(strtolower($shopRobots), 'noindex'))
+    @if($shopDesc !== '')
+        <meta name="description" content="{{ $shopDesc }}">
+    @endif
+    <meta name="robots" content="{{ $shopRobots }}">
+    <meta name="keywords" content="{{ $shopKeywords }}">
+
+    @if(!empty($shopCanonical))
         <link rel="canonical" href="{{ $shopCanonical }}">
         <link rel="alternate" hreflang="vi" href="{{ $shopCanonical }}">
         <link rel="alternate" hreflang="x-default" href="{{ $shopCanonical }}">
     @endif
 
-    <meta name="keywords" content="{{ $shopKeywords }}">
-    @if($shopDesc !== '')
-        <meta name="description" content="{{ $shopDesc }}">
-    @endif
-    <meta name="robots" content="{{ $shopRobots }}">
-
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:type" content="website">
     <meta property="og:title" content="{{ $shopTitle }}">
     @if($shopDesc !== '')
         <meta property="og:description" content="{{ $shopDesc }}">
     @endif
     <meta property="og:url" content="{{ $shopCanonical ?: $shopUrl }}">
-    <meta property="og:image" content="{{ $shopImage }}">
-    <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ $brandName }}">
-    <meta property="og:locale" content="vi_VN">
+    <meta property="og:updated_time" content="{{ now('Asia/Ho_Chi_Minh')->toIso8601String() }}">
+    <meta property="og:image" content="{{ $shopImageAbs }}">
+    <meta property="og:image:secure_url" content="{{ $shopImageAbs }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ $pageH1 }}">
+    <meta property="og:image:type" content="{{ $shopImageMime }}">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $shopTitle }}">
     @if($shopDesc !== '')
         <meta name="twitter:description" content="{{ $shopDesc }}">
     @endif
-    <meta name="twitter:image" content="{{ $shopImage }}">
+    <meta name="twitter:image" content="{{ $shopImageAbs }}">
 
-    @if(!empty($adaptedSchema))
-        <script type="application/ld+json">{!! $adaptedSchema !!}</script>
-    @else
-        <script type="application/ld+json">{!! json_encode($fallbackSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
-    @endif
+    <script type="application/ld+json">{!! json_encode($shopSchemaGraph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}</script>
 @endpush
 
 @push('styles')

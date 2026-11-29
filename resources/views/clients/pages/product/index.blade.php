@@ -115,167 +115,25 @@
     ]);
     $keywordsStr = implode(', ', $keywordsList);
 
-    // Structured Data Schema JSON-LD Graph
-    $schemaProductGraph = [
-        '@context' => 'https://schema.org',
-        '@graph' => [
-            [
-                '@type' => 'Organization',
-                '@id' => route('home.index') . '#organization',
-                'name' => $companyName,
-                'url' => route('home.index'),
-                'logo' => [
-                    '@type' => 'ImageObject',
-                    'url' => $logoUrl,
-                ],
-                'email' => $email,
-                'address' => [
-                    '@type' => 'PostalAddress',
-                    'streetAddress' => $address,
-                    'addressLocality' => 'Hải Phòng',
-                    'addressRegion' => 'Hải Phòng',
-                    'postalCode' => '180000',
-                    'addressCountry' => 'VN',
-                ],
-                'contactPoint' => [
-                    [
-                        '@type' => 'ContactPoint',
-                        'telephone' => $hotline,
-                        'contactType' => 'customer service',
-                        'availableLanguage' => ['Vietnamese'],
-                        'areaServed' => 'VN',
-                    ],
-                ],
-                'sameAs' => array_filter([$fbUrl, $zaloUrl]),
-            ],
-            [
-                '@type' => 'WebPage',
-                '@id' => $productUrl . '#webpage',
-                'url' => $productUrl,
-                'name' => $finalProdTitle,
-                'description' => $metaDescription,
-                'inLanguage' => 'vi',
-                'isPartOf' => [
-                    '@id' => route('home.index') . '#website',
-                ],
-            ],
-            [
-                '@type' => 'LocalBusiness',
-                '@id' => route('home.index') . '#localbusiness',
-                'name' => $companyName,
-                'logo' => [
-                    '@type' => 'ImageObject',
-                    'url' => $logoUrl,
-                ],
-                'image' => $mainImage,
-                'url' => route('home.index'),
-                'telephone' => $hotline,
-                'email' => $email,
-                'priceRange' => '₫₫₫',
-                'address' => [
-                    '@type' => 'PostalAddress',
-                    'streetAddress' => $address,
-                    'addressLocality' => 'Hải Phòng',
-                    'addressRegion' => 'Hải Phòng',
-                    'postalCode' => '180000',
-                    'addressCountry' => 'VN',
-                ],
-                'geo' => [
-                    '@type' => 'GeoCoordinates',
-                    'latitude' => 20.8449,
-                    'longitude' => 106.6881,
-                ],
-                'openingHoursSpecification' => [
-                    [
-                        '@type' => 'OpeningHoursSpecification',
-                        'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-                        'opens' => '08:00',
-                        'closes' => '17:30',
-                    ],
-                ],
-                'sameAs' => array_filter([$fbUrl, $zaloUrl]),
-            ],
-            [
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => $breadcrumbItems,
-            ],
-            [
-                '@type' => 'Product',
-                '@id' => $productUrl . '#product',
-                'name' => $product->name,
-                'image' => count($galleryUrls) === 1 ? $galleryUrls[0] : $galleryUrls,
-                'description' => $metaDescription,
-                'sku' => $product->sku ?: ('HPT-' . $product->id),
-                'mpn' => $product->sku ?: ('HPT-' . $product->id),
-                'productID' => 'sku:' . ($product->sku ?: ('HPT-' . $product->id)),
-                'brand' => [
-                    '@type' => 'Brand',
-                    'name' => $product->brand?->name ?? 'Hải Phòng Tech',
-                ],
-                'manufacturer' => [
-                    '@type' => 'Organization',
-                    'name' => $product->brand?->name ?? $companyName,
-                ],
-                'category' => $product->category?->name ?? 'Thiết bị tự động hóa',
-                'countryOfOrigin' => 'VN',
-                'isFamilyFriendly' => true,
-                'releaseDate' => $product->published_at
-                    ? $product->published_at->format('Y-m-d')
-                    : now()->format('Y-m-d'),
-                'offers' => [
-                    '@type' => 'Offer',
-                    'url' => $productUrl,
-                    'priceCurrency' => 'VND',
-                    'price' => number_format($effectivePrice, 2, '.', ''),
-                    'priceValidUntil' => now()->addYear()->format('Y-m-d'),
-                    'availability' => 'https://schema.org/InStock',
-                    'itemCondition' => 'https://schema.org/NewCondition',
-                    'seller' => [
-                        '@type' => 'Organization',
-                        '@id' => route('home.index') . '#organization',
-                        'name' => $companyName,
-                    ],
-                    'shippingDetails' => [
-                        '@type' => 'OfferShippingDetails',
-                        'shippingDestination' => [
-                            '@type' => 'DefinedRegion',
-                            'addressCountry' => 'VN',
-                        ],
-                        'shippingRate' => [
-                            '@type' => 'MonetaryAmount',
-                            'value' => '0',
-                            'currency' => 'VND',
-                        ],
-                        'deliveryTime' => [
-                            '@type' => 'ShippingDeliveryTime',
-                            'handlingTime' => [
-                                '@type' => 'QuantitativeValue',
-                                'minValue' => 1,
-                                'maxValue' => 2,
-                                'unitCode' => 'DAY',
-                            ],
-                            'transitTime' => [
-                                '@type' => 'QuantitativeValue',
-                                'minValue' => 1,
-                                'maxValue' => 3,
-                                'unitCode' => 'DAY',
-                            ],
-                        ],
-                    ],
-                    'hasMerchantReturnPolicy' => [
-                        '@type' => 'MerchantReturnPolicy',
-                        'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
-                        'merchantReturnDays' => 7,
-                        'returnMethod' => 'https://schema.org/ReturnByMail',
-                        'returnFees' => 'https://schema.org/FreeReturn',
-                        'refundType' => 'https://schema.org/FullRefund',
-                        'applicableCountry' => 'VN',
-                        'merchantReturnLink' => route('home.index') . '#chinh-sach-doi-tra',
-                    ],
-                ],
-            ],
-        ],
-    ];
+    $productModifiedIso = $product->updated_at
+        ? $product->updated_at->timezone('Asia/Ho_Chi_Minh')->toIso8601String()
+        : ($product->published_at ? $product->published_at->timezone('Asia/Ho_Chi_Minh')->toIso8601String() : now('Asia/Ho_Chi_Minh')->toIso8601String());
+    $mainImageAbs = \App\Support\WpUrl::absolute($mainImage);
+    $mainImageMime = \App\Support\SeoSchemaBuilder::detectImageMime($mainImageAbs);
+    $priceInt = (int) round($effectivePrice);
+    $priceLabelFormatted = $priceInt > 0 ? (number_format($priceInt, 0, ',', '.') . ' ₫') : 'Liên hệ báo giá';
+
+    // Structured Data Schema JSON-LD Graph (Organization + OnlineStore + WebSite + WebPage + BreadcrumbList + ImageObject + Product)
+    $schemaProductGraph = \App\Support\SeoSchemaBuilder::forProduct($product, [
+        'settings'        => $settings ?? null,
+        'productUrl'      => $productUrl,
+        'finalTitle'      => $finalProdTitle,
+        'description'     => $metaDescription,
+        'mainImage'       => $mainImageAbs,
+        'galleryUrls'     => array_map(fn($u) => \App\Support\WpUrl::absolute($u), $galleryUrls),
+        'effectivePrice'  => $effectivePrice,
+        'breadcrumbItems' => $breadcrumbItems,
+    ]);
 @endphp
 
 @section('title', $finalProdTitle)
@@ -285,42 +143,44 @@
     <link rel="preload" as="image" href="{{ $mainImage }}" fetchpriority="high">
 
     {{-- Standard SEO Meta Tags --}}
-    <meta name="robots" content="{{ $productRobots }}">
     <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $productRobots }}">
     <meta name="keywords" content="{{ $keywordsStr }}">
-    <meta name="author" content="{{ $companyName }}">
-    <meta http-equiv="date"
-        content="{{ $product->published_at ? $product->published_at->format('d/m/y') : now()->format('d/m/y') }}">
 
     {{-- Canonical & Alternates --}}
     <link rel="canonical" href="{{ $productUrl }}">
     <link rel="alternate" hreflang="vi" href="{{ $productUrl }}">
     <link rel="alternate" hreflang="x-default" href="{{ $productUrl }}">
 
-    {{-- OpenGraph Tags (Facebook, Zalo) --}}
+    {{-- OpenGraph Tags (Google, Facebook, Zalo) --}}
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:type" content="product">
     <meta property="og:title" content="{{ $finalProdTitle }}">
     <meta property="og:description" content="{{ $metaDescription }}">
     <meta property="og:url" content="{{ $productUrl }}">
-    <meta property="og:image" content="{{ $mainImage }}">
-    <meta property="og:image:width" content="800">
-    <meta property="og:image:height" content="800">
+    <meta property="og:site_name" content="{{ $settings->name ?? 'Hải Phòng Tech' }}">
+    <meta property="og:updated_time" content="{{ $productModifiedIso }}">
+    <meta property="og:image" content="{{ $mainImageAbs }}">
+    <meta property="og:image:secure_url" content="{{ $mainImageAbs }}">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="600">
     <meta property="og:image:alt" content="{{ $product->name }}">
-    <meta property="og:type" content="product">
-    <meta property="og:site_name" content="{{ $companyName }}">
-    <meta property="og:locale" content="vi_VN">
-    <meta property="product:price:amount" content="{{ $effectivePrice }}">
+    <meta property="og:image:type" content="{{ $mainImageMime }}">
+    <meta property="product:price:amount" content="{{ $priceInt }}">
     <meta property="product:price:currency" content="VND">
-    <meta property="product:availability" content="in stock">
+    <meta property="product:availability" content="instock">
     <meta property="product:brand" content="{{ $product->brand?->name ?? 'Hải Phòng Tech' }}">
     <meta property="product:retailer_item_id" content="{{ $product->sku ?: ('HPT-' . $product->id) }}">
 
     {{-- Twitter Card Tags --}}
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="{{ $companyName }}">
     <meta name="twitter:title" content="{{ $finalProdTitle }}">
     <meta name="twitter:description" content="{{ $metaDescription }}">
-    <meta name="twitter:image" content="{{ $mainImage }}">
-    <meta name="twitter:creator" content="{{ $companyName }}">
+    <meta name="twitter:image" content="{{ $mainImageAbs }}">
+    <meta name="twitter:label1" content="Giá">
+    <meta name="twitter:data1" content="{{ $priceLabelFormatted }}">
+    <meta name="twitter:label2" content="Tình trạng sẵn có">
+    <meta name="twitter:data2" content="Còn hàng">
 
     {{-- Structured Data Schema JSON-LD --}}
     <script type="application/ld+json">

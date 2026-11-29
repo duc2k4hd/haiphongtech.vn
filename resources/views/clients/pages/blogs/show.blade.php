@@ -21,6 +21,21 @@
     $adaptedSchema = \App\Support\WpUrl::adaptSchemaJson($post->schema_json);
     $hotlineRaw = preg_replace('/[^0-9]/', '', $settings->phone ?? ($settings->hotline ?? '0866555212'));
     $hotlineDisplay = $settings->hotline ?? '0866.555.212';
+    $postFullUrl = \App\Support\WpUrl::absolute($postPath);
+    $thumbUrlAbs = \App\Support\WpUrl::absolute($thumbUrl);
+    $thumbMime = \App\Support\SeoSchemaBuilder::detectImageMime($thumbUrlAbs);
+    $wordCount = str_word_count(strip_tags((string) $post->content));
+    $readingMins = max(1, (int) ceil($wordCount / 220));
+    $postSchemaGraph = \App\Support\SeoSchemaBuilder::forPost($post, [
+        'settings'      => $settings ?? null,
+        'postUrl'       => $postFullUrl,
+        'finalTitle'    => $finalPostTitle,
+        'description'   => $pageDesc,
+        'thumbUrl'      => $thumbUrlAbs,
+        'authorName'    => $authorName,
+        'publishedTime' => $publishedTime,
+        'modifiedTime'  => $modifiedTime,
+    ]);
 @endphp
 
 @section('title', $finalPostTitle)
@@ -33,6 +48,8 @@
 
     @if($postCanonical !== '')
         <link rel="canonical" href="{{ $postCanonical }}">
+        <link rel="alternate" hreflang="vi" href="{{ $postCanonical }}">
+        <link rel="alternate" hreflang="x-default" href="{{ $postCanonical }}">
     @endif
 
     <meta property="og:locale" content="vi_VN">
@@ -41,10 +58,17 @@
     @if($pageDesc !== '' || !empty($post->og_description))
         <meta property="og:description" content="{{ $post->og_description ?: $pageDesc }}">
     @endif
-    <meta property="og:url" content="{{ \App\Support\WpUrl::absolute($postPath) }}">
+    <meta property="og:url" content="{{ $postFullUrl }}">
     <meta property="og:site_name" content="{{ $brandName }}">
-    <meta property="og:image" content="{{ $thumbUrl }}">
+    @if($modifiedTime)
+        <meta property="og:updated_time" content="{{ $modifiedTime }}">
+    @endif
+    <meta property="og:image" content="{{ $thumbUrlAbs }}">
+    <meta property="og:image:secure_url" content="{{ $thumbUrlAbs }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="{{ $post->title }}">
+    <meta property="og:image:type" content="{{ $thumbMime }}">
     @if($publishedTime)
         <meta property="article:published_time" content="{{ $publishedTime }}">
     @endif
@@ -60,26 +84,13 @@
     @if($pageDesc !== '')
         <meta name="twitter:description" content="{{ $pageDesc }}">
     @endif
-    <meta name="twitter:image" content="{{ $thumbUrl }}">
+    <meta name="twitter:image" content="{{ $thumbUrlAbs }}">
+    <meta name="twitter:label1" content="Tác giả">
+    <meta name="twitter:data1" content="{{ $authorName }}">
+    <meta name="twitter:label2" content="Thời gian đọc">
+    <meta name="twitter:data2" content="{{ $readingMins }} phút">
 
-    @if(!empty($adaptedSchema))
-        <script type="application/ld+json">{!! $adaptedSchema !!}</script>
-    @else
-        @php
-            $fallbackPostSchema = [
-                '@context' => 'https://schema.org',
-                '@type' => 'BlogPosting',
-                'headline' => $post->title,
-                'description' => $pageDesc,
-                'url' => \App\Support\WpUrl::absolute($postPath),
-                'datePublished' => $publishedTime,
-                'dateModified' => $modifiedTime,
-                'author' => ['@type' => 'Person', 'name' => $authorName],
-                'publisher' => ['@type' => 'Organization', 'name' => $companyName],
-            ];
-        @endphp
-        <script type="application/ld+json">{!! json_encode($fallbackPostSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
-    @endif
+    <script type="application/ld+json">{!! json_encode($postSchemaGraph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}</script>
 @endpush
 
 @push('styles')
