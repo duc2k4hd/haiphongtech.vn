@@ -205,7 +205,7 @@ class WpContentRouterController extends Controller
                 return $redirect;
             }
 
-            return response(app(CategoryController::class)->show($request, $cleanSlug, $page));
+            return $this->toResponse(app(CategoryController::class)->show($request, $cleanSlug, $page));
         }
         if ($routeEntry && str_starts_with($routeEntry->entity_type, 'reserved_')) {
             return $this->reservedBoundaryForExpectedPath($request, "/{$cleanSlug}/page/{$page}/");
@@ -220,7 +220,7 @@ class WpContentRouterController extends Controller
                 return $this->redirectPreservingQuery($request, "/{$cleanSlug}/", 301);
             }
 
-            return response(app(CategoryController::class)->show($request, $cleanSlug, $page));
+            return $this->toResponse(app(CategoryController::class)->show($request, $cleanSlug, $page));
         }
 
         $category = Category::where('type', 'post')
@@ -248,7 +248,7 @@ class WpContentRouterController extends Controller
 
         $product = Product::where('slug', $cleanSlug)->where('status', 'active')->first();
         if ($product) {
-            return response(app(ProductController::class)->show($request, $cleanSlug));
+            return $this->toResponse(app(ProductController::class)->show($request, $cleanSlug));
         }
 
         return $this->reservedBoundaryForExpectedPath($request, $expectedPath);
@@ -268,7 +268,7 @@ class WpContentRouterController extends Controller
         }
 
         if (Product::where('status', 'active')->exists()) {
-            return response(app(ShopController::class)->index($request, $page));
+            return $this->toResponse(app(ShopController::class)->index($request, $page));
         }
 
         return $this->reservedBoundaryForExpectedPath($request, $expectedPath);
@@ -311,7 +311,7 @@ class WpContentRouterController extends Controller
         }
 
         if ($tag) {
-            return response(app(ShopController::class)->index($request, $page, activeProductTag: $tag));
+            return $this->toResponse(app(ShopController::class)->index($request, $page, activeProductTag: $tag));
         }
 
         return $this->reservedBoundaryForExpectedPath($request, $expectedPath);
@@ -355,7 +355,7 @@ class WpContentRouterController extends Controller
                 if ($cat->type === 'post') {
                     return $this->renderPostCategoryArchive($request, $cat, 1);
                 }
-                return response(app(CategoryController::class)->show($request, $cat->slug));
+                return $this->toResponse(app(CategoryController::class)->show($request, $cat->slug));
             }
 
             // Không tồn tại trang thương hiệu riêng (/omron, /abb...) -> 301 về /thuong-hieu
@@ -501,7 +501,7 @@ class WpContentRouterController extends Controller
         // 8. Product Category Archive (Phase 2)
         if ($routeEntry->entity_type === 'product_category') {
             $catSlug = trim($normPath, '/');
-            return response(app(CategoryController::class)->show($request, $catSlug));
+            return $this->toResponse(app(CategoryController::class)->show($request, $catSlug));
         }
 
         // 9. Product Brand Archive (Phase 2)
@@ -528,6 +528,11 @@ class WpContentRouterController extends Controller
         }
 
         abort(404);
+    }
+
+    private function toResponse(mixed $result): Response
+    {
+        return $result instanceof Response ? $result : response($result);
     }
 
     private function renderPostCategoryArchive(Request $request, Category $category, int $page = 1): Response
