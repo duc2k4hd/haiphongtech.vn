@@ -39,7 +39,7 @@
                                             <div class="form-group">
                                                 <div class="form-check ml-2">
                                                     <input class="form-check-input" type="checkbox" name="remember" id="basic_checkbox_1">
-                                                    <label class="form-check-label" for="basic_checkbox_1">Ghi nhớ đăng nhập</label>
+                                                    <label class="form-check-label" for="basic_checkbox_1">Ghi nhớ đăng nhập (30 ngày)</label>
                                                 </div>
                                             </div>
                                         </div>
