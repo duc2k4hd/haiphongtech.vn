@@ -273,10 +273,51 @@ body.misutech_product_no_scroll {
 
 .misutech_product_product_grid {
     display: grid;
-    grid-template-columns: minmax(0, 510px) minmax(0, 600px);
+    grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
     align-items: start;
-    justify-content: space-between;
-    gap: 30px;
+    gap: 44px;
+}
+
+@media (max-width: 1199px) and (min-width: 992px) {
+    .misutech_product_product_grid {
+        grid-template-columns: minmax(0, 48%) minmax(0, 52%);
+        gap: 28px;
+    }
+}
+
+@media (min-width: 1200px) {
+    .misutech_product_main_image_button {
+        max-height: 580px;
+        padding: 18px;
+    }
+
+    .misutech_product_title {
+        font-size: 1.65rem;
+        line-height: 1.32;
+    }
+
+    .misutech_product_price_sale {
+        font-size: 1.7rem;
+    }
+
+    .misutech_product_meta {
+        gap: 9px;
+    }
+
+    .misutech_product_meta_row {
+        grid-template-columns: 120px 1fr;
+        font-size: 14px;
+    }
+
+    .misutech_product_purchase {
+        max-width: 560px;
+    }
+
+    .misutech_product_quantity,
+    .misutech_product_add_to_cart,
+    .misutech_product_wishlist_button {
+        height: 44px;
+    }
 }
 
 @media (max-width: 991px) {
