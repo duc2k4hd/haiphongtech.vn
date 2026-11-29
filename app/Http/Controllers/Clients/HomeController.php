@@ -236,7 +236,7 @@ class HomeController extends Controller
                         'slug' => $p->slug,
                         'price' => (float) ($p->price ?? 0),
                         'sale_price' => $p->sale_price ? (float) $p->sale_price : null,
-                        'thumbnail_url' => $p->thumbnailMedia->first()?->url ?? $fallbackImg,
+                        'thumbnail_url' => ProductCatalogService::toRelativeOrExternalUrl($p->thumbnailMedia->first()?->url),
                     ];
                 }
             }
@@ -346,7 +346,7 @@ class HomeController extends Controller
                             'title' => $post->title,
                             'slug' => $post->slug,
                             'summary' => $post->summary,
-                            'thumbnail_url' => $post->thumbnailMedia->first()?->url ?? '/wp-content/uploads/2025/03/logo-hai-phong-tech.webp',
+                            'thumbnail_url' => ProductCatalogService::toRelativeOrExternalUrl($post->thumbnailMedia->first()?->url ?? '/wp-content/uploads/2025/03/logo-hai-phong-tech.webp'),
                         ];
                     }
                 }

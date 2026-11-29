@@ -1,9 +1,7 @@
 @php
-    $rawBrands = request('brands', '');
+    $rawBrands = request('brands', request('brand', ''));
     $selectedBrands = is_array($rawBrands) ? $rawBrands : array_filter(explode(',', (string)$rawBrands));
-    $brandList = (isset($brands) ? $brands : collect([]))
-        ->filter(fn ($b) => (int) ($b->products_count ?? 0) >= 1)
-        ->values();
+    $brandList = (isset($brands) ? $brands : collect([]))->values();
     $hasMoreBrands = $brandList->count() > 16;
     $topBrands = $hasMoreBrands ? $brandList->take(15) : $brandList;
     $remainingBrandsCount = max(0, $brandList->count() - 15);
@@ -65,23 +63,27 @@
                             title="{{ $b->name }}">
                         @php
                             $logoUrl = '';
-                            if (!empty($b->logo)) {
-                                if (Str::startsWith($b->logo, ['http://', 'https://'])) {
-                                    $logoUrl = $b->logo;
-                                } elseif (Str::startsWith($b->logo, 'storage/')) {
-                                    $logoUrl = asset($b->logo);
-                                } elseif (Str::startsWith($b->logo, 'clients/imgs/brands/')) {
-                                    $logoUrl = asset('storage/' . $b->logo);
+                            $rawLogo = trim((string) ($b->logo ?? ''));
+                            if ($rawLogo !== '') {
+                                if (Str::startsWith($rawLogo, ['http://', 'https://', '/'])) {
+                                    $logoUrl = $rawLogo;
+                                } elseif (Str::startsWith($rawLogo, ['wp-content/', 'storage/'])) {
+                                    $logoUrl = '/' . ltrim($rawLogo, '/');
+                                } elseif (Str::startsWith($rawLogo, 'clients/imgs/brands/')) {
+                                    $logoUrl = '/storage/' . ltrim($rawLogo, '/');
                                 } else {
-                                    $logoUrl = asset('storage/clients/imgs/brands/' . $b->logo);
+                                    $logoUrl = '/storage/clients/imgs/brands/' . ltrim($rawLogo, '/');
                                 }
                             }
                         @endphp
-                        @if(!empty($logoUrl))
-                            <img src="{{ $logoUrl }}" 
-                                 alt="{{ $b->name }}" 
+                        @if($logoUrl !== '')
+                            <img src="{{ $logoUrl }}"
+                                 alt="{{ $b->name }}"
                                  loading="lazy"
-                                 class="misutech_brand_logo_img">
+                                 decoding="async"
+                                 class="misutech_brand_logo_img"
+                                 onerror="this.dataset.fallbackApplied='1';this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-block';}">
+                            <span class="misutech_brand_logo_text" style="display: none;">{{ $b->name }}</span>
                         @else
                             <span class="misutech_brand_logo_text">{{ $b->name }}</span>
                         @endif

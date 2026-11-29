@@ -239,10 +239,29 @@ class ProductCatalogService
         return $paginator;
     }
 
+    public static function toRelativeOrExternalUrl(?string $url): string
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return '/clients/imgs/no-image.webp';
+        }
+        if (str_starts_with($url, '/')) {
+            return $url;
+        }
+        $parts = parse_url($url);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $appHost = strtolower((string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?? ''));
+        if ($host === 'localhost' || $host === '127.0.0.1' || ($appHost !== '' && $host === $appHost)) {
+            $path = $parts['path'] ?? '/';
+            return '/' . ltrim($path, '/') . (!empty($parts['query']) ? '?' . $parts['query'] : '');
+        }
+        return $url;
+    }
+
     public static function serializeProductCards(Collection $models): array
     {
-        $fallbackImg = asset('clients/imgs/no-image.webp');
-        return $models->map(static function (Product $p) use ($fallbackImg): array {
+        return $models->map(static function (Product $p): array {
+            $rawThumb = $p->thumbnailMedia->first()?->url;
             return [
                 'id'                => $p->id,
                 'name'              => $p->name,
@@ -251,7 +270,7 @@ class ProductCatalogService
                 'price'             => (float) ($p->price ?? 0),
                 'sale_price'        => $p->sale_price ? (float) $p->sale_price : null,
                 'short_description' => $p->short_description,
-                'thumbnail_url'     => $p->thumbnailMedia->first()?->url ?? $fallbackImg,
+                'thumbnail_url'     => self::toRelativeOrExternalUrl($rawThumb),
                 'brand'             => $p->brand ? [
                     'id'   => $p->brand->id,
                     'name' => $p->brand->name,

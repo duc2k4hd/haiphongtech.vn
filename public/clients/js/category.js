@@ -56,7 +56,9 @@
     function scrollToProductTop() {
         const catalogEl = document.getElementById("misutech_home_products") || document.querySelector(".misutech_home_product_area");
         if (catalogEl) {
-            const offset = 80;
+            const stickyHeader = document.getElementById("misutechHeaderStickyGroup") || document.querySelector(".misutech_header_sticky_group");
+            const headerHeight = stickyHeader ? stickyHeader.getBoundingClientRect().height : 120;
+            const offset = headerHeight + 20;
             const bodyRect = document.body.getBoundingClientRect().top;
             const elemRect = catalogEl.getBoundingClientRect().top;
             const elementPosition = elemRect - bodyRect;
