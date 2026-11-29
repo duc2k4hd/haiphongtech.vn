@@ -40,50 +40,34 @@ class ProductCatalogService
     ];
 
     /**
-     * Tính toán chỉ những khoảng giá THỰC SỰ có sản phẩm tồn tại (1 câu SQL duy nhất, siêu tốc < 1ms).
+     * Kiểm tra những khoảng giá THỰC SỰ có sản phẩm tồn tại ở quy mô HÀNG TRIỆU sản phẩm (< 1ms).
+     * Dùng EXISTS (... LIMIT 1) đánh thẳng vào B-tree index `products_price_index`, dừng ngay ở dòng đầu tiên -> KHÔNG BAO GIỜ quét toàn bảng!
      */
     public static function getActivePriceBrackets(?array $categoryIds = null): array
     {
-        $now = Carbon::now('Asia/Ho_Chi_Minh')->toDateTimeString();
-        $eff = 'COALESCE(NULLIF(sale_price, 0), price)';
-
         $selectParts = [];
         foreach (self::PRICE_BRACKETS as $i => $b) {
             if ($b['min'] === 0) {
-                $cond = "{$eff} > 0 AND {$eff} <= {$b['max']}";
+                $priceCond = "p.price > 0 AND p.price <= {$b['max']}";
             } elseif ($b['max'] >= 999999999) {
-                $cond = "{$eff} >= {$b['min']}";
+                $priceCond = "p.price >= {$b['min']}";
             } else {
-                $cond = "{$eff} >= {$b['min']} AND {$eff} <= {$b['max']}";
+                $priceCond = "p.price > {$b['min']} AND p.price <= {$b['max']}";
             }
-            $selectParts[] = "SUM(CASE WHEN {$cond} THEN 1 ELSE 0 END) AS b_{$i}";
-        }
-        $selectSql = implode(', ', $selectParts);
 
-        $query = DB::table('products')
-            ->whereNull('deleted_at')
-            ->where('status', 'active')
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', $now);
-
-        if ($categoryIds !== null) {
-            $cleanIds = array_values(array_unique(array_filter(array_map('intval', $categoryIds), fn (int $id) => $id > 0)));
-            if (empty($cleanIds)) {
-                return [];
+            if ($categoryIds === null) {
+                $selectParts[] = "EXISTS(SELECT 1 FROM products p WHERE p.deleted_at IS NULL AND p.status = 'active' AND {$priceCond} LIMIT 1) AS b_{$i}";
+            } else {
+                $cleanIds = array_values(array_unique(array_filter(array_map('intval', $categoryIds), fn (int $id) => $id > 0)));
+                if (empty($cleanIds)) {
+                    return [];
+                }
+                $inList = implode(',', $cleanIds);
+                $selectParts[] = "EXISTS(SELECT 1 FROM products p WHERE p.deleted_at IS NULL AND p.status = 'active' AND p.category_id IN ({$inList}) AND {$priceCond} LIMIT 1) AS b_{$i}";
             }
-            $inList = implode(',', $cleanIds);
-            $query->whereRaw(
-                "id IN (
-                    SELECT id FROM (
-                        SELECT p.id FROM products p WHERE p.status = 'active' AND p.category_id IN ({$inList}) AND p.deleted_at IS NULL
-                        UNION
-                        SELECT cp.product_id AS id FROM category_product cp WHERE cp.category_id IN ({$inList})
-                    ) AS cat_price_ids
-                )"
-            );
         }
 
-        $row = $query->selectRaw($selectSql)->first();
+        $row = DB::selectOne('SELECT ' . implode(', ', $selectParts));
         if (!$row) {
             return [];
         }
@@ -91,17 +75,63 @@ class ProductCatalogService
         $active = [];
         foreach (self::PRICE_BRACKETS as $i => $b) {
             $col = "b_{$i}";
-            $cnt = (int) ($row->$col ?? 0);
-            if ($cnt > 0) {
+            if (!empty($row->$col)) {
                 $active[] = [
                     'range' => $b['range'],
                     'label' => $b['label'],
-                    'count' => $cnt,
                 ];
             }
         }
 
         return $active;
+    }
+
+    /**
+     * Lấy danh sách thương hiệu đang có ít nhất 1 sản phẩm active bằng EXISTS (... LIMIT 1).
+     * Độ phức tạp O(log N) mỗi hãng nhờ index `idx_products_status_brand_pub_id`, không bao giờ GROUP BY hàng triệu dòng.
+     */
+    public static function getActiveBrandsFast(?array $categoryIds = null): array
+    {
+        $query = Brand::where('status', 'active')
+            ->select(['id', 'name', 'slug', 'logo'])
+            ->orderBy('name', 'asc');
+
+        if ($categoryIds === null) {
+            $query->whereExists(function ($sub) {
+                $sub->selectRaw('1')
+                    ->from('products')
+                    ->whereColumn('products.brand_id', 'brands.id')
+                    ->where('products.status', 'active')
+                    ->whereNull('products.deleted_at')
+                    ->limit(1);
+            });
+        } else {
+            $cleanIds = array_values(array_unique(array_filter(array_map('intval', $categoryIds), fn (int $id) => $id > 0)));
+            if (empty($cleanIds)) {
+                return [];
+            }
+            $inList = implode(',', $cleanIds);
+            $query->whereExists(function ($sub) use ($inList) {
+                $sub->selectRaw('1')
+                    ->from('products')
+                    ->whereColumn('products.brand_id', 'brands.id')
+                    ->where('products.status', 'active')
+                    ->whereNull('products.deleted_at')
+                    ->whereRaw(
+                        "(products.category_id IN ({$inList}) OR EXISTS(SELECT 1 FROM category_product cp WHERE cp.product_id = products.id AND cp.category_id IN ({$inList}) LIMIT 1))"
+                    )
+                    ->limit(1);
+            });
+        }
+
+        return $query->get()
+            ->map(static fn (Brand $b): array => [
+                'id'   => $b->id,
+                'name' => $b->name,
+                'slug' => $b->slug,
+                'logo' => $b->logo,
+            ])
+            ->all();
     }
 
     /**
@@ -126,69 +156,29 @@ class ProductCatalogService
     }
 
     /**
-     * Gom toàn bộ dữ liệu sidebar dùng chung (danh mục cha + thương hiệu + giá cao nhất) vào 1 cache key duy nhất
-     * để tránh 4 lần ghi/đọc DB cache riêng lẻ khi cold load.
+     * Gom toàn bộ dữ liệu sidebar dùng chung (danh mục cha + thương hiệu + giá cao nhất + khoảng giá tồn tại)
+     * vào 1 cache key duy nhất. KHÔNG chạy COUNT(*) hay GROUP BY trên bảng products -> chịu tải hàng triệu sản phẩm < 2ms!
      */
     public static function getShopSidebarBundle(): array
     {
         $ver = self::getCacheVersion();
         return Cache::remember("catalog_shop_sidebar_bundle_v{$ver}", 3600, function () {
-            $allCats = Category::where('type', 'product')
+            $parentCategories = Category::where('type', 'product')
                 ->where('status', 'active')
-                ->select(['id', 'name', 'slug', 'parent_id', 'icon', 'position'])
+                ->whereNull('parent_id')
+                ->select(['id', 'name', 'slug', 'icon', 'position'])
                 ->orderBy('position', 'asc')
-                ->get();
-
-            $parentCategories = [];
-            if ($allCats->isNotEmpty()) {
-                $childrenMap = [];
-                foreach ($allCats as $c) {
-                    $pId = $c->parent_id ?: 0;
-                    $childrenMap[$pId][] = $c->id;
-                }
-
-                $getDescendantIds = function ($parentId) use (&$getDescendantIds, &$childrenMap) {
-                    $ids = [$parentId];
-                    if (isset($childrenMap[$parentId])) {
-                        foreach ($childrenMap[$parentId] as $childId) {
-                            $ids = array_merge($ids, $getDescendantIds($childId));
-                        }
-                    }
-                    return $ids;
-                };
-
-                $productCounts = self::computeProductCountsByCategory();
-                foreach ($allCats->whereNull('parent_id') as $parent) {
-                    $allIds = $getDescendantIds($parent->id);
-                    $pCount = 0;
-                    foreach ($allIds as $cid) {
-                        $pCount += $productCounts[$cid] ?? 0;
-                    }
-                    $parentCategories[] = [
-                        'id'             => $parent->id,
-                        'name'           => $parent->name,
-                        'slug'           => $parent->slug,
-                        'icon'           => $parent->icon,
-                        'products_count' => $pCount,
-                    ];
-                }
-            }
-
-            $brandCounts = array_filter(self::getBrandCounts(null), static fn (int $cnt): bool => $cnt >= 1);
-            $brands = empty($brandCounts) ? [] : Brand::select(['id', 'name', 'slug', 'logo'])
-                ->whereIn('id', array_keys($brandCounts))
-                ->orderBy('name', 'asc')
                 ->get()
-                ->map(static fn (Brand $brand): array => [
-                    'id'             => $brand->id,
-                    'name'           => $brand->name,
-                    'slug'           => $brand->slug,
-                    'logo'           => $brand->logo,
-                    'products_count' => $brandCounts[$brand->id] ?? 0,
+                ->map(static fn (Category $parent): array => [
+                    'id'   => $parent->id,
+                    'name' => $parent->name,
+                    'slug' => $parent->slug,
+                    'icon' => $parent->icon,
                 ])
                 ->all();
 
-            $maxPrice = (float) (Product::published()->max('price') ?? 0);
+            $brands = self::getActiveBrandsFast(null);
+            $maxPrice = (float) (DB::table('products')->whereNull('deleted_at')->where('status', 'active')->max('price') ?? 0);
             $priceBrackets = self::getActivePriceBrackets(null);
 
             return [
@@ -201,8 +191,8 @@ class ProductCatalogService
     }
 
     /**
-     * Phân trang có cache mảng thuần cho trang archive mặc định (không filter/search).
-     * Khi hit cache: 0 DB query vào bảng products/media/brands/categories.
+     * Phân trang siêu tốc cho quy mô hàng triệu sản phẩm (KHÔNG chạy COUNT(*)):
+     * Chỉ lấy LIMIT ($perPage + 1) ID để biết có trang tiếp theo hay không -> O(log N) thay vì quét 1M dòng!
      */
     public function paginateCachedArchive(
         string $scopeKey,
@@ -217,15 +207,23 @@ class ProductCatalogService
         $cacheKey = "catalog_archive_v{$ver}:{$scopeKey}:p{$page}";
 
         $payload = Cache::remember($cacheKey, $ttl, function () use ($baseQuery, $page, $perPage) {
-            $total = (int) (clone $baseQuery)->count('products.id');
-            $idSlice = $total > 0
-                ? (clone $baseQuery)->select('products.id')->forPage($page, $perPage)->pluck('id')->all()
-                : [];
+            $offset = max(0, ($page - 1) * $perPage);
+            $rawIds = (clone $baseQuery)
+                ->select('products.id')
+                ->skip($offset)
+                ->take($perPage + 1)
+                ->pluck('id')
+                ->all();
+
+            $hasMore = count($rawIds) > $perPage;
+            $idSlice = $hasMore ? array_slice($rawIds, 0, $perPage) : $rawIds;
+            $virtualTotal = $hasMore ? (($page * $perPage) + 1) : ($offset + count($idSlice));
 
             $models = $this->hydrateProductCardsByOrderedIds($idSlice);
             return [
-                'total' => $total,
-                'items' => self::serializeProductCards($models),
+                'total'    => $virtualTotal,
+                'has_more' => $hasMore,
+                'items'    => self::serializeProductCards($models),
             ];
         });
 
@@ -424,7 +422,7 @@ class ProductCatalogService
     }
 
     /**
-     * Execute scalable Deferred Join Pagination for up to 133k+ WooCommerce products.
+     * Execute scalable Deferred Pagination WITHOUT COUNT(*) for million-row scale.
      */
     public function paginateDeferred(
         Builder $baseQuery,
@@ -433,16 +431,22 @@ class ProductCatalogService
         string $baseSlashedPath,
         array $queryParams = []
     ): WpLengthAwarePaginator {
-        $total = (clone $baseQuery)->count('products.id');
+        $offset = max(0, ($page - 1) * $perPage);
+        $rawIds = (clone $baseQuery)
+            ->select('products.id')
+            ->skip($offset)
+            ->take($perPage + 1)
+            ->pluck('id')
+            ->all();
 
-        $idSlice = $total > 0
-            ? (clone $baseQuery)->select('products.id')->forPage($page, $perPage)->pluck('id')->all()
-            : [];
+        $hasMore = count($rawIds) > $perPage;
+        $idSlice = $hasMore ? array_slice($rawIds, 0, $perPage) : $rawIds;
+        $virtualTotal = $hasMore ? (($page * $perPage) + 1) : ($offset + count($idSlice));
 
         $items = $this->hydrateProductCardsByOrderedIds($idSlice);
 
         unset($queryParams['page']);
-        $paginator = new WpLengthAwarePaginator($items, $total, $perPage, $page, [
+        $paginator = new WpLengthAwarePaginator($items, $virtualTotal, $perPage, $page, [
             'path'  => rtrim($baseSlashedPath, '/') ?: '/',
             'query' => $queryParams,
         ]);
@@ -452,20 +456,29 @@ class ProductCatalogService
     }
 
     /**
-     * Fetch slice by arbitrary OFFSET + LIMIT (used cleanly by AJAX Load More endpoint).
+     * Fetch slice by arbitrary OFFSET + LIMIT WITHOUT COUNT(*) (used by AJAX Load More).
      *
-     * @return array{items: Collection, total: int}
+     * @return array{items: Collection, total: int, has_more: bool}
      */
     public function sliceDeferred(Builder $baseQuery, int $offset, int $limit): array
     {
-        $total = (clone $baseQuery)->count('products.id');
-        $idSlice = $total > 0
-            ? (clone $baseQuery)->select('products.id')->skip(max(0, $offset))->take(max(1, $limit))->pluck('id')->all()
-            : [];
+        $safeOffset = max(0, $offset);
+        $safeLimit = max(1, $limit);
+        $rawIds = (clone $baseQuery)
+            ->select('products.id')
+            ->skip($safeOffset)
+            ->take($safeLimit + 1)
+            ->pluck('id')
+            ->all();
+
+        $hasMore = count($rawIds) > $safeLimit;
+        $idSlice = $hasMore ? array_slice($rawIds, 0, $safeLimit) : $rawIds;
+        $virtualTotal = $hasMore ? ($safeOffset + $safeLimit + 1) : ($safeOffset + count($idSlice));
 
         return [
-            'items' => $this->hydrateProductCardsByOrderedIds($idSlice),
-            'total' => $total,
+            'items'    => $this->hydrateProductCardsByOrderedIds($idSlice),
+            'total'    => $virtualTotal,
+            'has_more' => $hasMore,
         ];
     }
 

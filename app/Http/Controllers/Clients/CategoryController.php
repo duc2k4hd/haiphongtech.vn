@@ -62,32 +62,29 @@ class CategoryController extends Controller
                     $cursor = $cursor->parent_id ? Category::select(['id', 'name', 'slug', 'parent_id'])->find($cursor->parent_id) : null;
                 }
 
-                // 2. Brands trong danh mục
-                $brandCounts = array_filter(ProductCatalogService::getBrandCounts($allCatIds), static fn (int $cnt): bool => $cnt >= 1);
-                $brandsArr = empty($brandCounts) ? [] : Brand::select(['id', 'name', 'slug', 'logo'])
-                    ->whereIn('id', array_keys($brandCounts))
-                    ->orderBy('name', 'asc')
-                    ->get()
-                    ->map(static fn (Brand $brand): array => [
-                        'id'             => $brand->id,
-                        'name'           => $brand->name,
-                        'slug'           => $brand->slug,
-                        'logo'           => $brand->logo,
-                        'products_count' => $brandCounts[$brand->id] ?? 0,
-                    ])
-                    ->all();
+                // 2. Brands trong danh mục bằng EXISTS (... LIMIT 1) -> chịu tải hàng triệu sản phẩm
+                $brandsArr = ProductCatalogService::getActiveBrandsFast($allCatIds);
 
-                // 3. Sản phẩm trang hiện tại (dùng Indexed UNION siêu tốc)
+                // 3. Sản phẩm trang hiện tại KHÔNG dùng COUNT(*) (chỉ lấy LIMIT 25 IDs -> siêu tốc)
                 $baseQuery = $this->catalogService->buildQuery(
                     $request,
                     forcedCategoryIds: $allCatIds,
                     includeSearchKeywordParam: true
                 );
 
-                $total = (int) (clone $baseQuery)->count('products.id');
-                $idSlice = $total > 0
-                    ? (clone $baseQuery)->select('products.id')->forPage($page, ProductCatalogService::PER_PAGE)->pluck('id')->all()
-                    : [];
+                $offset = max(0, ($page - 1) * ProductCatalogService::PER_PAGE);
+                $rawIds = (clone $baseQuery)
+                    ->select('products.id')
+                    ->skip($offset)
+                    ->take(ProductCatalogService::PER_PAGE + 1)
+                    ->pluck('id')
+                    ->all();
+
+                $hasMore = count($rawIds) > ProductCatalogService::PER_PAGE;
+                $idSlice = $hasMore ? array_slice($rawIds, 0, ProductCatalogService::PER_PAGE) : $rawIds;
+                $virtualTotal = $hasMore
+                    ? (($page * ProductCatalogService::PER_PAGE) + 1)
+                    : ($offset + count($idSlice));
 
                 $models = !empty($idSlice)
                     ? Product::whereIn('id', array_map('intval', $idSlice))
@@ -100,7 +97,8 @@ class CategoryController extends Controller
                 return [
                     'breadcrumbs' => $bcList,
                     'brands'      => $brandsArr,
-                    'total'       => $total,
+                    'total'       => $virtualTotal,
+                    'has_more'    => $hasMore,
                     'items'       => ProductCatalogService::serializeProductCards($models),
                 ];
             });
@@ -124,10 +122,10 @@ class CategoryController extends Controller
             $products->setWpBaseSlashedPath("/{$category->slug}/");
         } else {
             // Trường hợp có lọc / tìm kiếm / sắp xếp
-            $brands = ProductCatalogService::getFilterBrandsWithCounts(
-                "category_brands_v{$ver}_{$category->id}",
-                $allCatIds
-            );
+            $brandsArr = Cache::remember("category_brands_fast_v{$ver}_{$category->id}", 3600, function () use ($allCatIds) {
+                return ProductCatalogService::getActiveBrandsFast($allCatIds);
+            });
+            $brands = collect($brandsArr)->map(fn ($b) => (object) $b);
 
             $baseQuery = $this->catalogService->buildQuery(
                 $request,

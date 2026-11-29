@@ -171,23 +171,15 @@
                     </div>
                 @endif
 
-                <div class="misutech_home_load_area" @if ($totalProducts == 0) style="display: none;" @endif>
+                @if(method_exists($products, 'hasMorePages') && $products->hasMorePages())
                     @php
-                        $shownUpTo = method_exists($products, 'currentPage')
-                            ? min($totalProducts, (($products->currentPage() - 1) * $products->perPage()) + $products->count())
-                            : $products->count();
+                        $shownUpTo = (($products->currentPage() - 1) * $products->perPage()) + $products->count();
                     @endphp
-                    <p class="misutech_home_result_count">Hiển thị <strong
-                            id="visible-count">{{ $shownUpTo }}</strong> trên <span
-                            id="total-count">{{ $totalProducts }}</span> sản phẩm.</p>
-                    <div class="misutech_home_progress"><span class="misutech_home_progress_value" id="progress-bar"
-                            style="width: {{ $totalProducts > 0 ? ($shownUpTo / $totalProducts) * 100 : 0 }}%;"></span>
-                    </div>
-                    @if ($shownUpTo < $totalProducts)
+                    <div class="misutech_home_load_area">
                         <button class="misutech_home_load_more" type="button" id="load-more-btn"
                             data-offset="{{ $shownUpTo }}">TẢI THÊM SẢN PHẨM</button>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </div>
         </div>
     </section>

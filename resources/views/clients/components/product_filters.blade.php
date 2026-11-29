@@ -4,9 +4,7 @@
     $rawPriceRanges = request('price_ranges', '');
     $selectedPriceRanges = is_array($rawPriceRanges) ? $rawPriceRanges : array_filter(explode(',', (string)$rawPriceRanges));
     $currentSort = request('sort', 'featured');
-    $brandList = (isset($brands) ? $brands : collect([]))
-        ->filter(fn ($b) => (int) ($b->products_count ?? 0) >= 1)
-        ->values();
+    $brandList = (isset($brands) ? $brands : collect([]))->values();
     $topBrands = $brandList->take(15);
     $remainingBrandsCount = max(0, $brandList->count() - 15);
 
@@ -68,12 +66,7 @@
                            value="{{ $bracket['range'] }}" 
                            {{ $isPriceSelected ? 'checked' : '' }}>
                     <span class="misutech_custom_box"></span>
-                    <span class="misutech_check_text">
-                        {{ $bracket['label'] }}
-                        @if(isset($bracket['count']))
-                            <span class="misutech_item_count">({{ $bracket['count'] }})</span>
-                        @endif
-                    </span>
+                    <span class="misutech_check_text">{{ $bracket['label'] }}</span>
                 </label>
             @endforeach
         </div>
@@ -111,12 +104,7 @@
                            value="{{ $brand->slug }}" 
                            {{ $isSelected ? 'checked' : '' }}>
                     <span class="misutech_custom_box"></span>
-                    <span class="misutech_check_text">
-                        {{ $brand->name }}
-                        @if(isset($brand->products_count))
-                            <span class="misutech_item_count">({{ $brand->products_count }})</span>
-                        @endif
-                    </span>
+                    <span class="misutech_check_text">{{ $brand->name }}</span>
                 </label>
             @endforeach
         </div>
@@ -173,7 +161,7 @@
     <div class="misutech_modal_footer">
         <button type="button" class="misutech_btn_modal_reset" data-reset-modal="price">Bỏ chọn</button>
         <button type="button" class="misutech_btn_modal_apply" data-apply-modal>
-            Xem <span class="misutech_live_count">{{ $totalProducts ?? 0 }}</span> kết quả
+            Áp dụng bộ lọc
         </button>
     </div>
 </div>
@@ -208,12 +196,7 @@
                                value="{{ $b->slug }}" 
                                {{ $isSelected ? 'checked' : '' }}>
                         <span class="misutech_custom_box"></span>
-                        <span class="misutech_check_text">
-                            {{ $b->name }}
-                            @if(isset($b->products_count))
-                                <span class="misutech_item_count">({{ $b->products_count }})</span>
-                            @endif
-                        </span>
+                        <span class="misutech_check_text">{{ $b->name }}</span>
                     </label>
                 @endforeach
             </div>
@@ -256,7 +239,7 @@
     <div class="misutech_modal_footer">
         <button type="button" class="misutech_btn_modal_reset" data-reset-modal="all">Bỏ chọn</button>
         <button type="button" class="misutech_btn_modal_apply" data-apply-modal>
-            Xem <span class="misutech_live_count">{{ $totalProducts ?? 0 }}</span> kết quả
+            Áp dụng bộ lọc
         </button>
     </div>
 </div>
@@ -289,12 +272,7 @@
                            value="{{ $b->slug }}" 
                            {{ $isSelected ? 'checked' : '' }}>
                     <span class="misutech_custom_box"></span>
-                    <span class="misutech_check_text">
-                        {{ $b->name }}
-                        @if(isset($b->products_count))
-                            <span class="misutech_item_count">({{ $b->products_count }})</span>
-                        @endif
-                    </span>
+                    <span class="misutech_check_text">{{ $b->name }}</span>
                 </label>
             @endforeach
         </div>
@@ -303,7 +281,7 @@
     <div class="misutech_modal_footer">
         <button type="button" class="misutech_btn_modal_reset" data-reset-modal="brands">Bỏ chọn</button>
         <button type="button" class="misutech_btn_modal_apply" data-apply-modal>
-            Xem <span class="misutech_live_count">{{ $totalProducts ?? 0 }}</span> kết quả
+            Áp dụng bộ lọc
         </button>
     </div>
 </div>
