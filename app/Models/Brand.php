@@ -12,12 +12,21 @@ class Brand extends Model
         'name', 'slug', 'logo', 'content', 'meta_title', 'meta_description',
         'source_wp_id', 'source_taxonomy', 'source_permalink', 'meta_robots',
         'canonical_url', 'og_title', 'og_description', 'og_image', 'schema_json',
-        'status', 'in_sitemap', 'import_batch_id',
+        'status', 'position', 'in_sitemap', 'import_batch_id',
     ];
 
     protected $casts = [
         'in_sitemap' => 'boolean',
+        'position'   => 'integer',
     ];
+
+    public function scopeOrdered($query)
+    {
+        return $query
+            ->orderByRaw('CASE WHEN position IS NULL OR position = 0 THEN 1 ELSE 0 END ASC')
+            ->orderBy('position', 'asc')
+            ->orderBy('name', 'asc');
+    }
 
     public function products() { return $this->hasMany(Product::class); }
     public function series() { return $this->hasMany(Series::class); }

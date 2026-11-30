@@ -108,6 +108,7 @@ Route::middleware('auth:admin')->group(function () {
     Route::post('api/brands', [\App\Http\Controllers\Admins\BrandController::class, 'apiStore'])->name('api.brands.store');
     Route::get('api/brands/{id}', [\App\Http\Controllers\Admins\BrandController::class, 'apiShow'])->name('api.brands.show');
     Route::put('api/brands/{id}', [\App\Http\Controllers\Admins\BrandController::class, 'apiUpdate'])->name('api.brands.update');
+    Route::patch('api/brands/{id}/position', [\App\Http\Controllers\Admins\BrandController::class, 'apiUpdatePosition'])->name('api.brands.position');
     Route::delete('api/brands/{id}', [\App\Http\Controllers\Admins\BrandController::class, 'apiDestroy'])->name('api.brands.destroy');
 
     // Series (Dòng sản phẩm)

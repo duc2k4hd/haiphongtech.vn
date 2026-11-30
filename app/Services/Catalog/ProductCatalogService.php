@@ -93,8 +93,8 @@ class ProductCatalogService
     public static function getActiveBrandsFast(?array $categoryIds = null): array
     {
         $query = Brand::where('status', 'active')
-            ->select(['id', 'name', 'slug', 'logo'])
-            ->orderBy('name', 'asc');
+            ->select(['id', 'name', 'slug', 'logo', 'position'])
+            ->ordered();
 
         if ($categoryIds === null) {
             $query->whereExists(function ($sub) {
@@ -936,9 +936,9 @@ class ProductCatalogService
                 return [];
             }
 
-            return Brand::select(['id', 'name', 'slug', 'logo'])
+            return Brand::select(['id', 'name', 'slug', 'logo', 'position'])
                 ->whereIn('id', array_keys($counts))
-                ->orderBy('name', 'asc')
+                ->ordered()
                 ->get()
                 ->map(static fn (Brand $brand): array => [
                     'id'             => $brand->id,

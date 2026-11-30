@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admins;
 
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
+use App\Services\Catalog\ProductCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -46,8 +48,10 @@ class BrandController extends Controller
                 }
             }
 
-            $sort = $request->input('sort', 'latest');
-            if ($sort === 'name_asc') {
+            $sort = $request->input('sort', 'position_asc');
+            if ($sort === 'position_asc') {
+                $query->ordered();
+            } elseif ($sort === 'name_asc') {
                 $query->orderBy('name', 'asc');
             } elseif ($sort === 'name_desc') {
                 $query->orderBy('name', 'desc');
@@ -92,6 +96,7 @@ class BrandController extends Controller
         $request->validate([
             'name'             => 'required|string|max:255|unique:brands,name',
             'slug'             => 'nullable|string|max:255|unique:brands,slug',
+            'position'         => 'nullable|integer|min:1|max:999999',
             'logo'             => 'nullable',
             'content'          => 'nullable|string',
             'meta_title'       => 'nullable|string|max:255',
@@ -100,9 +105,13 @@ class BrandController extends Controller
             'name.required'    => 'Vui lòng nhập tên thương hiệu.',
             'name.unique'      => 'Tên thương hiệu đã tồn tại.',
             'slug.unique'      => 'Đường dẫn tĩnh (slug) đã tồn tại.',
+            'position.integer' => 'Thứ tự ưu tiên phải là số nguyên dương.',
+            'position.min'     => 'Thứ tự ưu tiên tối thiểu là 1.',
         ]);
 
         $data = $request->only(['name', 'slug', 'content', 'meta_title', 'meta_description']);
+        $rawPos = $request->input('position');
+        $data['position'] = ($rawPos !== null && $rawPos !== '' && (int) $rawPos > 0) ? (int) $rawPos : null;
         $data['slug'] = !empty($data['slug']) ? Str::slug($data['slug']) : Str::slug($data['name']);
         $data['slug'] = $this->uniqueSlug($data['slug']);
 
@@ -117,6 +126,7 @@ class BrandController extends Controller
         }
 
         $brand = Brand::create($data);
+        $this->clearBrandCaches();
 
         return response()->json([
             'success' => true,
@@ -148,6 +158,7 @@ class BrandController extends Controller
         $request->validate([
             'name'             => 'required|string|max:255|unique:brands,name,' . $id,
             'slug'             => 'nullable|string|max:255|unique:brands,slug,' . $id,
+            'position'         => 'nullable|integer|min:1|max:999999',
             'content'          => 'nullable|string',
             'meta_title'       => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:500',
@@ -155,9 +166,13 @@ class BrandController extends Controller
             'name.required'    => 'Vui lòng nhập tên thương hiệu.',
             'name.unique'      => 'Tên thương hiệu đã tồn tại.',
             'slug.unique'      => 'Đường dẫn tĩnh (slug) đã tồn tại.',
+            'position.integer' => 'Thứ tự ưu tiên phải là số nguyên dương.',
+            'position.min'     => 'Thứ tự ưu tiên tối thiểu là 1.',
         ]);
 
         $data = $request->only(['name', 'slug', 'content', 'meta_title', 'meta_description']);
+        $rawPos = $request->input('position');
+        $data['position'] = ($rawPos !== null && $rawPos !== '' && (int) $rawPos > 0) ? (int) $rawPos : null;
         $data['slug'] = !empty($data['slug']) ? Str::slug($data['slug']) : Str::slug($data['name']);
         $data['slug'] = $this->uniqueSlug($data['slug'], $id);
 
@@ -177,6 +192,7 @@ class BrandController extends Controller
         }
 
         $brand->update($data);
+        $this->clearBrandCaches();
 
         return response()->json([
             'success' => true,
@@ -211,11 +227,46 @@ class BrandController extends Controller
         }
 
         $brand->delete();
+        $this->clearBrandCaches();
 
         return response()->json([
             'success' => true,
             'message' => 'Đã xóa thương hiệu thành công!',
         ]);
+    }
+
+    /**
+     * Cập nhật nhanh thứ tự ưu tiên hiển thị (position) của thương hiệu.
+     */
+    public function apiUpdatePosition(Request $request, $id): JsonResponse
+    {
+        $brand = Brand::findOrFail($id);
+
+        $request->validate([
+            'position' => 'nullable|integer|min:1|max:999999',
+        ], [
+            'position.integer' => 'Thứ tự ưu tiên phải là số nguyên dương.',
+            'position.min'     => 'Thứ tự ưu tiên tối thiểu là 1.',
+        ]);
+
+        $rawPos = $request->input('position');
+        $brand->position = ($rawPos !== null && $rawPos !== '' && (int) $rawPos > 0) ? (int) $rawPos : null;
+        $brand->save();
+
+        $this->clearBrandCaches();
+
+        return response()->json([
+            'success'  => true,
+            'message'  => $brand->position ? "Đã cập nhật thứ tự #{$brand->position} cho {$brand->name}." : "Đã chuyển {$brand->name} về sắp xếp mặc định A-Z.",
+            'position' => $brand->position,
+        ]);
+    }
+
+    private function clearBrandCaches(): void
+    {
+        ProductCatalogService::bumpCacheVersion();
+        Cache::forget('home_partner_brands');
+        Cache::forget('all_brands_page');
     }
 
     /**

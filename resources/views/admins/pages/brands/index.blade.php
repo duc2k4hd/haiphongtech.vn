@@ -417,6 +417,7 @@
                     <div class="d-flex align-items-center mr-3">
                         <label class="mb-0 text-muted mr-2 font-weight-bold" style="font-size: 13px; white-space: nowrap;">Sắp xếp:</label>
                         <select id="sortSelect" class="form-control form-control-sm" style="width: 175px; border-radius: 8px; border-color: #cbd5e1;" onchange="handleSortChange(this.value)">
+                            <option value="position_asc" selected>Thứ tự ưu tiên (Danh mục)</option>
                             <option value="latest">Mới tạo trước</option>
                             <option value="oldest">Cũ nhất trước</option>
                             <option value="name_asc">Tên hãng (A-Z)</option>
@@ -462,6 +463,7 @@
                 <thead>
                     <tr>
                         <th style="width: 60px;" class="text-center">ID</th>
+                        <th style="width: 105px;" class="text-center">Thứ Tự</th>
                         <th style="width: 90px;" class="text-center">Logo</th>
                         <th>Tên Thương Hiệu</th>
                         <th>Đường Dẫn (Slug)</th>
@@ -503,7 +505,7 @@
                     
                     <div class="modal-body p-4">
                         <div class="row">
-                            <div class="col-md-7 form-group">
+                            <div class="col-md-5 form-group">
                                 <label class="font-weight-bold text-dark" style="font-size: 13px;">
                                     Tên Thương Hiệu (Hãng sản xuất) <span class="text-danger">*</span>
                                 </label>
@@ -511,12 +513,20 @@
                                        placeholder="Ví dụ: Mitsubishi Electric, Omron, Yaskawa, Schneider..." 
                                        style="border-radius: 8px; border-color: #cbd5e1;" required>
                             </div>
-                            <div class="col-md-5 form-group">
+                            <div class="col-md-4 form-group">
                                 <label class="font-weight-bold text-dark" style="font-size: 13px;">
-                                    Đường dẫn tĩnh (Slug) <span class="text-muted font-weight-normal">(Tự tạo theo tên)</span>
+                                    Đường dẫn tĩnh (Slug) <span class="text-muted font-weight-normal">(Tự tạo)</span>
                                 </label>
                                 <input type="text" class="form-control" id="brandSlug" name="slug" 
                                        placeholder="Ví dụ: mitsubishi-electric, omron..." 
+                                       style="border-radius: 8px; border-color: #cbd5e1;">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label class="font-weight-bold text-dark" style="font-size: 13px;">
+                                    Thứ tự ưu tiên <span class="text-muted font-weight-normal">(Trống = A-Z)</span>
+                                </label>
+                                <input type="number" min="1" step="1" class="form-control" id="brandPosition" name="position" 
+                                       placeholder="VD: 1, 2, 3..." 
                                        style="border-radius: 8px; border-color: #cbd5e1;">
                             </div>
                         </div>
@@ -805,7 +815,10 @@
                     <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
                         <div class="brand-card" id="brand-card-${item.id}">
                             <div class="brand-card-header">
-                                <span class="id-tag">#${item.id}</span>
+                                <div class="d-flex align-items-center" style="gap: 6px;">
+                                    <span class="id-tag">#${item.id}</span>
+                                    ${item.position ? `<span class="badge badge-primary" style="font-size: 11px;" title="Thứ tự ưu tiên ngoài danh mục">Top ${item.position}</span>` : `<span class="badge badge-light text-muted" style="font-size: 11px; border: 1px solid #e2e8f0;" title="Chưa sắp xếp (hiển thị A-Z phía sau)">A-Z</span>`}
+                                </div>
                                 <div class="d-flex align-items-center gap-1">
                                     <a href="/cua-hang?brand=${encodeURIComponent(item.slug)}" target="_blank" class="btn btn-sm btn-outline-secondary" style="border-radius: 6px; padding: 3px 8px;" title="Xem sản phẩm ngoài web">
                                         <i class="fa fa-external-link"></i>
@@ -860,7 +873,7 @@
             if (filteredBrands.length === 0) {
                 tbody.html(`
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
+                        <td colspan="9" class="text-center py-5 text-muted">
                             <i class="fa fa-building-o mb-2" style="font-size: 32px;"></i>
                             <div class="font-weight-bold">Không tìm thấy thương hiệu nào</div>
                         </td>
@@ -880,6 +893,15 @@
                     <tr>
                         <td class="text-center">
                             <span class="id-tag">#${item.id}</span>
+                        </td>
+                        <td class="text-center">
+                            <input type="number" min="1" step="1"
+                                   class="form-control form-control-sm text-center mx-auto"
+                                   style="width: 78px; border-radius: 6px;"
+                                   value="${item.position || ''}"
+                                   placeholder="A-Z"
+                                   title="Nhập số thứ tự (để trống = xếp A-Z phía sau)"
+                                   onchange="updateBrandPosition(${item.id}, this.value)">
                         </td>
                         <td class="text-center">
                             ${logoHtml}
@@ -951,6 +973,7 @@
                     $('#brandId').val(data.id);
                     $('#brandName').val(data.name);
                     $('#brandSlug').val(data.slug);
+                    $('#brandPosition').val(data.position || '');
                     $('#brandContent').val(data.content || '');
                     $('#metaTitle').val(data.meta_title || '');
                     $('#metaDescription').val(data.meta_description || '');
@@ -970,6 +993,24 @@
                 error: function(xhr) {
                     console.error('Lỗi khi lấy thông tin thương hiệu:', xhr);
                     toastr.error('Không thể lấy thông tin thương hiệu!', 'Lỗi');
+                }
+            });
+        }
+
+        function updateBrandPosition(id, rawValue) {
+            const val = rawValue !== '' && parseInt(rawValue, 10) > 0 ? parseInt(rawValue, 10) : null;
+            $.ajax({
+                url: `{{ url('admin/api/brands') }}/${id}/position`,
+                type: 'PATCH',
+                data: { position: val },
+                headers: { 'X-CSRF-TOKEN': csrfToken },
+                dataType: 'json',
+                success: function(response) {
+                    toastr.success(response.message || 'Đã cập nhật thứ tự!');
+                    loadBrands();
+                },
+                error: function(xhr) {
+                    toastr.error(xhr.responseJSON?.message || 'Không thể cập nhật thứ tự!');
                 }
             });
         }
