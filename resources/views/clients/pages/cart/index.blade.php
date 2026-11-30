@@ -22,6 +22,10 @@
 @section('title', 'Giỏ Hàng - ' . ($settings->company ?? ($settings->name ?? 'CÔNG TY TNHH HẢI PHÒNG TECH')))
 @section('meta_description', 'Danh sách sản phẩm bạn đã chọn tại Hải Phòng Tech. Liên hệ trực tiếp qua Hotline, Zalo hoặc form liên hệ để nhận báo giá tốt nhất.')
 
+@push('meta')
+    <meta name="robots" content="noindex, nofollow">
+@endpush
+
 @push('styles')
     <link rel="stylesheet" href="{{ asset('clients/css/cart.css') }}?v={{ file_exists(public_path('clients/css/cart.css')) ? filemtime(public_path('clients/css/cart.css')) : '1.0' }}">
 @endpush
