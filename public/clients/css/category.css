@@ -203,6 +203,10 @@
     transition: background-color 0.15s ease;
 }
 
+.misutech_sidebar_cat_row.has_children {
+    cursor: pointer;
+}
+
 .misutech_sidebar_cat_row:hover {
     background: #f4f8fc;
 }
@@ -212,7 +216,8 @@
 }
 
 .misutech_sidebar_cat_link {
-    flex: 1;
+    display: inline-block;
+    flex: 0 1 auto;
     min-width: 0;
     padding: 7px 6px;
     color: #1e293b;

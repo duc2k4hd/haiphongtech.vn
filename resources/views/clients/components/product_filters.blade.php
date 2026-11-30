@@ -109,7 +109,7 @@
                         $isOpen1 = $isCatActive || $isChild2Active;
                     @endphp
                     <li class="misutech_sidebar_cat_item {{ $isOpen1 ? 'is_open' : '' }}">
-                        <div class="misutech_sidebar_cat_row {{ $isCatActive ? 'is_active' : '' }}">
+                        <div class="misutech_sidebar_cat_row {{ $hasChildren2 ? 'has_children' : '' }} {{ $isCatActive ? 'is_active' : '' }}">
                             <a href="{{ \App\Support\WpUrl::categoryUrl($cat->slug) }}" class="misutech_sidebar_cat_link">
                                 {{ $cat->name }}
                             </a>
@@ -135,7 +135,7 @@
                                         $isOpen2 = $isCat2Active || $isChild3Active;
                                     @endphp
                                     <li class="misutech_sidebar_cat_item {{ $isOpen2 ? 'is_open' : '' }}">
-                                        <div class="misutech_sidebar_cat_row {{ $isCat2Active ? 'is_active' : '' }}">
+                                        <div class="misutech_sidebar_cat_row {{ $hasChildren3 ? 'has_children' : '' }} {{ $isCat2Active ? 'is_active' : '' }}">
                                             <a href="{{ \App\Support\WpUrl::categoryUrl($cat2->slug) }}" class="misutech_sidebar_cat_link">
                                                 {{ $cat2->name }}
                                             </a>

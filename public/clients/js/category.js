@@ -470,14 +470,36 @@
     });
 
     // 10. Accordion xổ xuống cho cây Danh mục sản phẩm ở sidebar trái
-    document.querySelectorAll(".misutech_sidebar_cat_toggle").forEach(btn => {
-        btn.addEventListener("click", (e) => {
+    // Bấm đúng vào chữ (.misutech_sidebar_cat_link) thì đi link; bấm vào box/mũi tên thì chỉ mở/đóng và đóng các mục khác
+    document.querySelectorAll(".misutech_sidebar_cat_row.has_children").forEach(row => {
+        row.addEventListener("click", (e) => {
+            if (e.target.closest(".misutech_sidebar_cat_link")) {
+                return;
+            }
             e.preventDefault();
             e.stopPropagation();
-            const item = btn.closest(".misutech_sidebar_cat_item");
+
+            const item = row.closest(".misutech_sidebar_cat_item");
             if (!item) return;
-            const isOpen = item.classList.toggle("is_open");
-            btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+
+            const willOpen = !item.classList.contains("is_open");
+            const parentList = item.parentElement;
+
+            if (willOpen && parentList) {
+                Array.from(parentList.children).forEach(sibling => {
+                    if (sibling !== item && sibling.classList.contains("is_open")) {
+                        sibling.classList.remove("is_open");
+                        const sibBtn = sibling.querySelector(":scope > .misutech_sidebar_cat_row .misutech_sidebar_cat_toggle");
+                        if (sibBtn) sibBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+
+            item.classList.toggle("is_open", willOpen);
+            const toggleBtn = row.querySelector(".misutech_sidebar_cat_toggle");
+            if (toggleBtn) {
+                toggleBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+            }
         });
     });
 
