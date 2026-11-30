@@ -95,7 +95,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('clients/css/blogs.css') }}?v={{ file_exists(public_path('clients/css/blogs.css')) ? filemtime(public_path('clients/css/blogs.css')) : '1.0' }}">
-    <link rel="stylesheet" href="{{ asset('clients/css/wp-content.css') }}?v={{ file_exists(public_path('clients/css/wp-content.css')) ? filemtime(public_path('clients/css/wp-content.css')) : '1.0' }}">
+    <link rel="stylesheet" href="{{ asset('clients/css/blog-content.css') }}?v={{ file_exists(public_path('clients/css/blog-content.css')) ? filemtime(public_path('clients/css/blog-content.css')) : '1.0' }}">
 @endpush
 
 @push('scripts')
@@ -170,7 +170,7 @@
                         $cleanedContent = preg_replace('/\[\/?(?:caption|gallery|audio|video)[^\]]*\]/i', '', $cleanedContent);
                     @endphp
 
-                    <div class="misutech_blog_content hpt_wp_entry_content" id="blogContent">
+                    <div class="misutech_blog_content" id="blogContent">
                         {!! $cleanedContent !!}
                     </div>
 

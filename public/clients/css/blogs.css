@@ -49,11 +49,11 @@
     font-weight: 600;
 }
 
-/* ─── Layout Grid (Main 8 cols, Sidebar 4 cols) ────────────────────────── */
+/* ─── Layout Grid (Main + Sidebar rộng thoáng hơn) ─────────────────────── */
 .misutech_blog_layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
     align-items: start;
 }
 
@@ -348,38 +348,39 @@
 .misutech_blog_detail_card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 4px;
-    padding: 20px 24px;
-    margin-bottom: 16px;
+    border-radius: 6px;
+    padding: 28px 32px;
+    margin-bottom: 20px;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
 }
 
 .blog_detail_header {
-    margin-bottom: 14px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e6edf3;
 }
 
 .blog_detail_tag {
     display: inline-block;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     color: #1e73be;
     background: #edf4fa;
-    padding: 2px 8px;
+    padding: 3px 10px;
     border-radius: 3px;
     text-decoration: none;
-    margin-bottom: 6px;
+    margin: 0 6px 8px 0;
 }
 
 .blog_detail_title {
-    font-size: 24px;
+    font-size: 27px;
     font-weight: 700;
-    color: #114574;
-    margin: 0 0 6px;
-    line-height: 1.32;
+    color: #0f172a;
+    margin: 0 0 10px;
+    line-height: 1.34;
+    letter-spacing: -0.01em;
     word-break: break-word;
 }
 
@@ -388,7 +389,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    font-size: 12px;
+    font-size: 13px;
     color: #64748b;
 }
 
@@ -411,21 +412,23 @@
 }
 
 .blog_detail_featured_image {
+    position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
-    margin-bottom: 14px;
-    border-radius: 4px;
+    margin: 0 0 24px;
+    border-radius: 6px;
     overflow: hidden;
-    background: #f8fafc;
-    border: 1px solid #edf2f6;
-}
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
 }
 
 .blog_detail_featured_image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    display: block !important;
 }
 
 .blog_detail_summary {
