@@ -42,42 +42,6 @@
         XÓA TẤT CẢ
     </button>
 
-    {{-- Nhóm Lọc Giá (chỉ hiển thị những khoảng giá thực sự có sản phẩm, mặc định đóng nếu chưa chọn) --}}
-    @if(!empty($priceBrackets))
-    @php $isPriceCollapsed = empty($selectedPriceRanges); @endphp
-    <section class="misutech_home_filter_group {{ $isPriceCollapsed ? 'is_collapsed' : '' }}">
-        <div class="misutech_home_filter_group_header">
-            <h3 class="misutech_home_filter_group_title">
-                <button type="button" class="misutech_home_filter_group_toggle" aria-expanded="{{ $isPriceCollapsed ? 'false' : 'true' }}">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #1e73be; flex-shrink: 0;">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                    <span>KHOẢNG GIÁ</span>
-                </button>
-            </h3>
-            <button class="misutech_home_filter_reset" type="button" data-reset-modal="price">ĐẶT LẠI</button>
-        </div>
-        <div class="misutech_home_filter_group_body">
-            <div class="misutech_desktop_price_list">
-                @foreach($priceBrackets as $bracket)
-                    @php
-                        $isPriceSelected = in_array($bracket['range'], $selectedPriceRanges);
-                    @endphp
-                    <label class="misutech_filter_check_item">
-                        <input type="checkbox" 
-                               class="misutech_price_cb" 
-                               name="price_range[]" 
-                               value="{{ $bracket['range'] }}" 
-                               {{ $isPriceSelected ? 'checked' : '' }}>
-                        <span class="misutech_custom_box"></span>
-                        <span class="misutech_check_text">{{ $bracket['label'] }}</span>
-                    </label>
-                @endforeach
-            </div>
-        </div>
-    </section>
-    @endif
-
     {{-- Nhóm Danh Mục Sản Phẩm (hiển thị dạng cây xổ xuống) --}}
     @if(isset($allCategories) && $allCategories->isNotEmpty())
     @php
@@ -170,6 +134,42 @@
                     </li>
                 @endforeach
             </ul>
+        </div>
+    </section>
+    @endif
+
+    {{-- Nhóm Lọc Giá (chỉ hiển thị những khoảng giá thực sự có sản phẩm, mặc định đóng nếu chưa chọn) --}}
+    @if(!empty($priceBrackets))
+    @php $isPriceCollapsed = empty($selectedPriceRanges); @endphp
+    <section class="misutech_home_filter_group {{ $isPriceCollapsed ? 'is_collapsed' : '' }}">
+        <div class="misutech_home_filter_group_header">
+            <h3 class="misutech_home_filter_group_title">
+                <button type="button" class="misutech_home_filter_group_toggle" aria-expanded="{{ $isPriceCollapsed ? 'false' : 'true' }}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #1e73be; flex-shrink: 0;">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                    <span>KHOẢNG GIÁ</span>
+                </button>
+            </h3>
+            <button class="misutech_home_filter_reset" type="button" data-reset-modal="price">ĐẶT LẠI</button>
+        </div>
+        <div class="misutech_home_filter_group_body">
+            <div class="misutech_desktop_price_list">
+                @foreach($priceBrackets as $bracket)
+                    @php
+                        $isPriceSelected = in_array($bracket['range'], $selectedPriceRanges);
+                    @endphp
+                    <label class="misutech_filter_check_item">
+                        <input type="checkbox" 
+                               class="misutech_price_cb" 
+                               name="price_range[]" 
+                               value="{{ $bracket['range'] }}" 
+                               {{ $isPriceSelected ? 'checked' : '' }}>
+                        <span class="misutech_custom_box"></span>
+                        <span class="misutech_check_text">{{ $bracket['label'] }}</span>
+                    </label>
+                @endforeach
+            </div>
         </div>
     </section>
     @endif
