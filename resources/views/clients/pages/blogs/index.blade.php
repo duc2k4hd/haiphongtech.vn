@@ -30,6 +30,12 @@
     @if($blogCanonical !== '')
         <link rel="canonical" href="{{ $blogCanonical }}">
     @endif
+    @if(!empty($seoMeta['prev_url']))
+        <link rel="prev" href="{{ $seoMeta['prev_url'] }}">
+    @endif
+    @if(!empty($seoMeta['next_url']))
+        <link rel="next" href="{{ $seoMeta['next_url'] }}">
+    @endif
 
     <meta property="og:locale" content="vi_VN">
     <meta property="og:type" content="{{ $blogOgType }}">

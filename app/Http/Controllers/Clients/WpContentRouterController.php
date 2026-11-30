@@ -65,13 +65,20 @@ class WpContentRouterController extends Controller
         }
 
         $totalPages = max(1, $posts->lastPage());
+        $paginationLinks = WpUrl::paginationLinks(
+            $page,
+            $posts->hasMorePages(),
+            static fn (int $p): string => WpUrl::archivePathUrl('/tu-dong-hoa/', $p)
+        );
         $seoMeta = [
             'title'       => $page > 1
                 ? "Tự động hóa - Trang {$page} trên {$totalPages} - Hải Phòng Tech"
                 : ($blogPage?->meta_title ?: 'Tự động hóa - Tin tức & Kiến thức kỹ thuật - Hải Phòng Tech'),
             'description' => $blogPage?->meta_description ?: 'Tổng hợp bài viết kỹ thuật, hướng dẫn cài đặt PLC, HMI, cảm biến, biến tần và giải pháp tự động hóa công nghiệp.',
             'robots'      => $blogPage?->meta_robots ?: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
-            'canonical'   => WpUrl::absolute('/tu-dong-hoa/'),
+            'canonical'   => $paginationLinks['canonical'],
+            'prev_url'    => $paginationLinks['prev'],
+            'next_url'    => $paginationLinks['next'],
             'og_type'     => 'website',
             'schema_json' => WpUrl::adaptSchemaJson($blogPage?->schema_json),
         ];
@@ -571,11 +578,18 @@ class WpContentRouterController extends Controller
 
         $totalPages = max(1, $posts->lastPage());
         $baseTitle = $category->meta_title ?: ($category->name . ' - Hải Phòng Tech');
+        $paginationLinks = WpUrl::paginationLinks(
+            $page,
+            $posts->hasMorePages(),
+            static fn (int $p): string => WpUrl::archivePathUrl("/{$category->slug}/", $p)
+        );
         $seoMeta = [
             'title'       => $page > 1 ? "{$category->name} - Trang {$page} trên {$totalPages} - Hải Phòng Tech" : $baseTitle,
             'description' => $category->meta_description ?: ($category->description ?: ''),
             'robots'      => $category->meta_robots ?: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
-            'canonical'   => !empty($category->canonical_url) ? WpUrl::absolute($category->canonical_url) : WpUrl::absolute("/{$category->slug}/"),
+            'canonical'   => $paginationLinks['canonical'],
+            'prev_url'    => $paginationLinks['prev'],
+            'next_url'    => $paginationLinks['next'],
             'og_type'     => 'article',
             'schema_json' => WpUrl::adaptSchemaJson($category->schema_json),
         ];

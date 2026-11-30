@@ -3,7 +3,9 @@
 @php
     $catTitle = $seoCategory['title'] ?? ($category->meta_title ?: (($category->name ?? 'Danh mục') . ' - ' . ($settings->name ?? 'Hải Phòng Tech')));
     $catUrl = $seoCategory['current_url'] ?? \App\Support\WpUrl::categoryUrl($category->slug);
-    $catCanonical = $seoCategory['canonical'] ?? \App\Support\WpUrl::categoryUrl($category->slug);
+    $catCanonical = $seoCategory['canonical'] ?? $catUrl;
+    $catPrevUrl = $seoCategory['prev_url'] ?? null;
+    $catNextUrl = $seoCategory['next_url'] ?? null;
     $catRobots = $seoCategory['robots'] ?? ($category->meta_robots ?: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large');
     $catDesc = $seoCategory['description'] ?? ($category->meta_description ?: (!empty($category->content) ? Str::limit(strip_tags($category->content), 160) : ''));
     $catKeywords = $category->name . ', thiết bị ' . $category->name . ', ' . $category->name . ' chính hãng, tự động hóa, ' . ($settings->name ?? 'Hải Phòng Tech');
@@ -78,6 +80,12 @@
         <link rel="canonical" href="{{ $catCanonical }}">
         <link rel="alternate" hreflang="vi" href="{{ $catCanonical }}">
         <link rel="alternate" hreflang="x-default" href="{{ $catCanonical }}">
+    @endif
+    @if(!empty($catPrevUrl))
+        <link rel="prev" href="{{ $catPrevUrl }}">
+    @endif
+    @if(!empty($catNextUrl))
+        <link rel="next" href="{{ $catNextUrl }}">
     @endif
 
     <meta property="og:locale" content="vi_VN">

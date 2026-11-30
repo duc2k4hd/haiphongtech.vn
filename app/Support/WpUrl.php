@@ -83,6 +83,36 @@ class WpUrl
         return self::absolute($page > 1 ? "/tag-san-pham/{$clean}/page/{$page}/" : "/tag-san-pham/{$clean}/");
     }
 
+    public static function archivePathUrl(string $basePath, int $page = 1): string
+    {
+        $clean = '/' . trim($basePath, '/');
+        if ($clean === '/') {
+            return self::absolute($page > 1 ? "/page/{$page}/" : '/');
+        }
+
+        return self::absolute($page > 1 ? "{$clean}/page/{$page}/" : "{$clean}/");
+    }
+
+    /**
+     * Tạo bộ thẻ SEO phân trang chuẩn (self-canonical, rel="prev", rel="next"):
+     * - Trang 1: canonical = URL trang 1, prev = null, next = URL trang 2 (nếu còn trang sau).
+     * - Trang giữa: canonical = URL trang hiện tại, prev = URL trang (page - 1), next = URL trang (page + 1).
+     * - Trang cuối: canonical = URL trang hiện tại, prev = URL trang (page - 1) (nếu page > 1), next = null.
+     *
+     * @param  callable(int): string  $urlForPage
+     * @return array{canonical: string, prev: ?string, next: ?string}
+     */
+    public static function paginationLinks(int $page, bool $hasMorePages, callable $urlForPage): array
+    {
+        $currentPage = max(1, $page);
+
+        return [
+            'canonical' => $urlForPage($currentPage),
+            'prev'      => $currentPage > 1 ? $urlForPage($currentPage - 1) : null,
+            'next'      => $hasMorePages ? $urlForPage($currentPage + 1) : null,
+        ];
+    }
+
     public static function resolveCategoryImage(?string $icon, string $fallbackAsset = 'storage/clients/imgs/categories/no-image.png'): string
     {
         $trimmed = trim((string) $icon);

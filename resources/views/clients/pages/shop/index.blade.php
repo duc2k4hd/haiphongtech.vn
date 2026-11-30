@@ -66,6 +66,12 @@
         <link rel="alternate" hreflang="vi" href="{{ $shopCanonical }}">
         <link rel="alternate" hreflang="x-default" href="{{ $shopCanonical }}">
     @endif
+    @if(!empty($seoArchive['prev_url']))
+        <link rel="prev" href="{{ $seoArchive['prev_url'] }}">
+    @endif
+    @if(!empty($seoArchive['next_url']))
+        <link rel="next" href="{{ $seoArchive['next_url'] }}">
+    @endif
 
     <meta property="og:locale" content="vi_VN">
     <meta property="og:type" content="website">

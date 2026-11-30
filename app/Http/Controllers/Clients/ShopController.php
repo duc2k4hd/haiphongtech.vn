@@ -180,7 +180,7 @@ class ShopController extends Controller
         }
 
         $totalProducts = $products->total();
-        $seoArchive = $this->buildArchiveSeo($page, max(1, $products->lastPage()), $activeBrand, $activeProductTag);
+        $seoArchive = $this->buildArchiveSeo($page, max(1, $products->lastPage()), $products->hasMorePages(), $activeBrand, $activeProductTag);
 
         $viewedProductIds = session()->get('viewed_products', []);
         $viewedProducts = [];
@@ -369,18 +369,25 @@ class ShopController extends Controller
         ]);
     }
 
-    private function buildArchiveSeo(int $page, int $lastPage, ?Brand $brand, ?ProductTag $tag): array
+    private function buildArchiveSeo(int $page, int $lastPage, bool $hasMorePages, ?Brand $brand, ?ProductTag $tag): array
     {
         if ($tag) {
             $baseTitle = $tag->meta_title ?: ($tag->name . ' Archives - Hải Phòng Tech');
+            $paginationLinks = WpUrl::paginationLinks(
+                $page,
+                $hasMorePages,
+                static fn (int $p): string => WpUrl::productTagUrl($tag->slug, $p)
+            );
             return [
                 'h1'              => $tag->name,
                 'breadcrumb_name' => 'Thẻ sản phẩm: ' . $tag->name,
                 'title'           => $page > 1 ? "{$tag->name} Archives - Trang {$page} trên {$lastPage} - Hải Phòng Tech" : $baseTitle,
                 'description'     => $tag->meta_description ?: '',
                 'robots'          => $tag->meta_robots ?: 'noindex, follow',
-                'canonical'       => '', // Intentional: noindex product_tag archives omit canonical per RankMath
-                'current_url'     => WpUrl::productTagUrl($tag->slug, $page),
+                'canonical'       => $paginationLinks['canonical'],
+                'prev_url'        => $paginationLinks['prev'],
+                'next_url'        => $paginationLinks['next'],
+                'current_url'     => $paginationLinks['canonical'],
                 'schema_json'     => null,
                 'intro_content'   => $tag->description,
             ];
@@ -388,18 +395,21 @@ class ShopController extends Controller
 
         if ($brand) {
             $baseTitle = $brand->meta_title ?: ($brand->name . ' - Hải Phòng Tech');
-            $rawCanon = trim((string) ($brand->canonical_url ?? ''));
-            $canon = ($rawCanon !== '' && !str_contains($rawCanon, '/thuong-hieu/'))
-                ? WpUrl::absolute($rawCanon)
-                : WpUrl::brandUrl($brand->slug);
+            $paginationLinks = WpUrl::paginationLinks(
+                $page,
+                $hasMorePages,
+                static fn (int $p): string => WpUrl::archivePathUrl("/{$brand->slug}/", $p)
+            );
             return [
                 'h1'              => $brand->name,
                 'breadcrumb_name' => 'Thương hiệu: ' . $brand->name,
                 'title'           => $page > 1 ? "{$brand->name} - Trang {$page} trên {$lastPage} - Hải Phòng Tech" : $baseTitle,
                 'description'     => $brand->meta_description ?: "Thiết bị tự động hóa chính hãng thương hiệu {$brand->name} tại Hải Phòng Tech.",
                 'robots'          => $page > 1 ? 'noindex, follow' : ($brand->meta_robots ?: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large'),
-                'canonical'       => $page > 1 ? '' : $canon,
-                'current_url'     => WpUrl::brandUrl($brand->slug, $page),
+                'canonical'       => $paginationLinks['canonical'],
+                'prev_url'        => $paginationLinks['prev'],
+                'next_url'        => $paginationLinks['next'],
+                'current_url'     => $paginationLinks['canonical'],
                 'schema_json'     => $page > 1 ? null : WpUrl::adaptSchemaJson($brand->schema_json),
                 'intro_content'   => $brand->content,
             ];
@@ -411,14 +421,21 @@ class ShopController extends Controller
         });
         $shopPage = !empty($shopPageArr) ? (object) $shopPageArr : null;
         $baseTitle = $shopPage?->meta_title ?: 'Shop - Hải Phòng Tech';
+        $paginationLinks = WpUrl::paginationLinks(
+            $page,
+            $hasMorePages,
+            static fn (int $p): string => WpUrl::shopUrl($p)
+        );
         return [
             'h1'              => 'Cửa hàng',
             'breadcrumb_name' => 'Cửa hàng',
             'title'           => $page > 1 ? "Shop - Trang {$page} trên {$lastPage} - Hải Phòng Tech" : $baseTitle,
             'description'     => $shopPage?->meta_description ?: 'Cửa hàng thiết bị điện & tự động hóa công nghiệp chính hãng tại Hải Phòng Tech.',
             'robots'          => $page > 1 ? 'noindex, follow' : ($shopPage?->meta_robots ?: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large'),
-            'canonical'       => $page > 1 ? '' : WpUrl::shopUrl(1),
-            'current_url'     => WpUrl::shopUrl($page),
+            'canonical'       => $paginationLinks['canonical'],
+            'prev_url'        => $paginationLinks['prev'],
+            'next_url'        => $paginationLinks['next'],
+            'current_url'     => $paginationLinks['canonical'],
             'schema_json'     => WpUrl::adaptSchemaJson($shopPage?->schema_json),
             'intro_content'   => null,
         ];

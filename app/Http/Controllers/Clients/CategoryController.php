@@ -158,14 +158,20 @@ class CategoryController extends Controller
         $totalProducts = $products->total();
         $lastPage = max(1, $products->lastPage());
         $baseTitle = $category->meta_title ?: ($category->name . ' - Hải Phòng Tech');
-        $canonical = WpUrl::categoryUrl($category->slug);
+        $paginationLinks = WpUrl::paginationLinks(
+            $page,
+            $products->hasMorePages(),
+            static fn (int $p): string => WpUrl::categoryUrl($category->slug, $p)
+        );
 
         $seoCategory = [
             'title'       => $page > 1 ? "{$category->name} - Trang {$page} trên {$lastPage} - Hải Phòng Tech" : $baseTitle,
             'description' => $category->meta_description ?: (!empty($category->content) ? \Illuminate\Support\Str::limit(strip_tags($category->content), 160) : (!empty($category->description) ? \Illuminate\Support\Str::limit(strip_tags($category->description), 160) : '')),
             'robots'      => $page > 1 ? 'noindex, follow' : ($category->meta_robots ?: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large'),
-            'canonical'   => $page > 1 ? '' : $canonical,
-            'current_url' => WpUrl::categoryUrl($category->slug, $page),
+            'canonical'   => $paginationLinks['canonical'],
+            'prev_url'    => $paginationLinks['prev'],
+            'next_url'    => $paginationLinks['next'],
+            'current_url' => $paginationLinks['canonical'],
             'schema_json' => $page > 1 ? null : WpUrl::adaptSchemaJson($category->schema_json),
         ];
 
