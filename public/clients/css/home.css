@@ -730,31 +730,12 @@ a.misutech_home_section_banner_link:hover .misutech_home_section_banner_img {
     .misutech_home_hero_center {
         display: flex;
         flex-direction: column;
-        gap: 10px;
         min-width: 0;
+        height: 100%;
     }
     .misutech_home_hero_main {
-        height: 290px;
-        min-height: 290px;
-        border-radius: 4px;
-    }
-    .misutech_home_hero_overlay {
-        padding: 24px;
-    }
-    .misutech_home_hero_title {
-        font-size: 28px;
-        line-height: 1.1;
-    }
-    .misutech_home_hero_desc {
-        font-size: 12px;
-        margin: 8px 0 14px;
-    }
-    .misutech_home_primary_button {
-        padding: 9px 15px;
-        font-size: 11.5px;
-    }
-    .misutech_home_hero_strip {
-        height: 38px;
+        height: 100%;
+        min-height: 320px;
         border-radius: 4px;
     }
 
@@ -901,42 +882,16 @@ a.misutech_home_section_banner_link:hover .misutech_home_section_banner_img {
         display: none;
     }
     .misutech_home_hero_center {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+        display: block;
+        width: 100%;
+        height: auto;
     }
     .misutech_home_hero_main {
-        height: 200px;
-        min-height: 200px;
+        width: 100%;
+        height: auto;
+        min-height: 185px;
+        aspect-ratio: 16 / 9;
         border-radius: 6px;
-    }
-    .misutech_home_hero_overlay {
-        padding: 16px 18px;
-    }
-    .misutech_home_hero_eyebrow {
-        font-size: 10px;
-        margin-bottom: 4px;
-    }
-    .misutech_home_hero_title {
-        font-size: 21px;
-        line-height: 1.15;
-    }
-    .misutech_home_hero_desc {
-        font-size: 11px;
-        margin: 6px 0 10px;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-    .misutech_home_primary_button {
-        padding: 7px 12px;
-        font-size: 11px;
-    }
-    .misutech_home_hero_strip {
-        height: 32px;
-        font-size: 11.5px;
-        border-radius: 4px;
     }
 
     /* 2 Side Banners side-by-side on mobile (0% lost data) */

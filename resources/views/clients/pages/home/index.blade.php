@@ -155,52 +155,44 @@
             </ul>
 
             <div class="misutech_home_hero_center">
-                <div class="misutech_home_hero_main" style="position: relative; overflow: hidden;">
-                    @foreach ($banners->get(1, collect()) as $index => $banner)
+                @php $heroBanners = $banners->get(1, collect()); @endphp
+                <div class="misutech_home_hero_main">
+                    @foreach ($heroBanners as $index => $banner)
+                        @php
+                            $heroImgUrl = Str::startsWith($banner->image, ['http://', 'https://', '/'])
+                                ? $banner->image
+                                : asset('storage/clients/imgs/banners/' . $banner->image);
+                            $heroHref = !empty($banner->link) ? $banner->link : null;
+                        @endphp
                         <div class="misutech_home_hero_slide"
-                            style="opacity: {{ $index === 0 ? '1' : '0' }}; transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out; transform: {{ $index === 0 ? 'scale(1)' : 'scale(1.05)' }}; pointer-events: {{ $index === 0 ? 'auto' : 'none' }}; z-index: {{ $index === 0 ? '1' : '0' }}; width: 100%; height: 100%; position: absolute; top: 0; left: 0;">
-                            <img src="{{ Str::startsWith($banner->image, ['http://', 'https://', '/']) ? $banner->image : asset('storage/clients/imgs/banners/' . $banner->image) }}"
-                                alt="{{ $banner->title }}"
-                                width="790"
-                                height="380"
-                                @if($index === 0) fetchpriority="high" loading="eager" decoding="async" @else loading="lazy" decoding="async" @endif
-                                style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;" />
-                            <div class="misutech_home_hero_overlay">
-                                <div class="misutech_home_hero_copy">
-                                    @if(!empty($banner->subtitle))
-                                        <p class="misutech_home_hero_eyebrow">
-                                            {{ $banner->subtitle }}
-                                        </p>
-                                    @endif
-                                    <h1 class="misutech_home_hero_title">
-                                        {!! nl2br(e($banner->title ?? '')) !!}
-                                    </h1>
-                                    @if(!empty($banner->description))
-                                        <p class="misutech_home_hero_desc">
-                                            {{ $banner->description }}
-                                        </p>
-                                    @endif
-                                    <a class="misutech_home_primary_button"
-                                        href="{{ $banner->link ?? '#' }}">{{ $banner->button_text ?? 'MUA NGAY' }}</a>
-                                </div>
-                            </div>
+                            style="opacity: {{ $index === 0 ? '1' : '0' }}; transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out; transform: {{ $index === 0 ? 'scale(1)' : 'scale(1.03)' }}; pointer-events: {{ $index === 0 ? 'auto' : 'none' }}; z-index: {{ $index === 0 ? '1' : '0' }};">
+                            @if ($heroHref)
+                                <a href="{{ $heroHref }}" class="misutech_home_hero_slide_link" aria-label="{{ $banner->title ?? 'Banner trang chủ' }}">
+                                    <img src="{{ $heroImgUrl }}"
+                                        alt="{{ $banner->title ?? 'Banner trang chủ' }}"
+                                        width="810"
+                                        height="380"
+                                        @if($index === 0) fetchpriority="high" loading="eager" decoding="async" @else loading="lazy" decoding="async" @endif />
+                                </a>
+                            @else
+                                <img src="{{ $heroImgUrl }}"
+                                    alt="{{ $banner->title ?? 'Banner trang chủ' }}"
+                                    width="810"
+                                    height="380"
+                                    @if($index === 0) fetchpriority="high" loading="eager" decoding="async" @else loading="lazy" decoding="async" @endif />
+                            @endif
                         </div>
                     @endforeach
 
-                    <div class="misutech_home_hero_dots" aria-label="Chọn banner"
-                        style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10;">
-                        @foreach ($banners->get(1, collect()) as $index => $banner)
-                            <button class="misutech_home_hero_dot" type="button"
-                                aria-current="{{ $index === 0 ? 'true' : 'false' }}"
-                                aria-label="Banner {{ $index + 1 }}"></button>
-                        @endforeach
-                    </div>
-                </div>
-                <div class="misutech_home_hero_strip">
-                    <svg class="misutech_home_sprite" viewBox="94 96 198 31" role="img"
-                        aria-label="Dải chương trình ưu đãi">
-                        <use href="#misutech_home_sprite_source"></use>
-                    </svg>
+                    @if ($heroBanners->count() > 1)
+                        <div class="misutech_home_hero_dots" aria-label="Chọn banner">
+                            @foreach ($heroBanners as $index => $banner)
+                                <button class="misutech_home_hero_dot" type="button"
+                                    aria-current="{{ $index === 0 ? 'true' : 'false' }}"
+                                    aria-label="Banner {{ $index + 1 }}"></button>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
 
