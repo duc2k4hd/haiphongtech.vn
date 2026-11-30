@@ -25,12 +25,29 @@
     let activeFilterController = null;
     let countDebounceTimer = null;
 
-    // Initialize state from existing checked inputs & active tiles
+    // Initialize state from URL query string + existing checked inputs & active tiles
+    const initialUrlParams = new URLSearchParams(window.location.search);
+    const urlBrandParam = initialUrlParams.get("brand") || initialUrlParams.get("brands") || "";
+    if (urlBrandParam) {
+        urlBrandParam.split(",").map(s => s.trim()).filter(Boolean).forEach(s => selectedBrands.add(s));
+    }
+    const urlPriceParam = initialUrlParams.get("price_ranges") || "";
+    if (urlPriceParam) {
+        urlPriceParam.split(",").map(s => s.trim()).filter(Boolean).forEach(s => selectedPriceRanges.add(s));
+    }
+    const urlSortParam = initialUrlParams.get("sort");
+    if (urlSortParam) {
+        selectedSort = urlSortParam;
+    }
+
     document.querySelectorAll(".misutech_brand_cb:checked").forEach(cb => selectedBrands.add(cb.value));
     document.querySelectorAll(".misutech_brand_card_tile.is_active").forEach(tile => {
         if (tile.dataset.brandSlug) selectedBrands.add(tile.dataset.brandSlug);
     });
     document.querySelectorAll(".misutech_price_cb:checked").forEach(cb => selectedPriceRanges.add(cb.value));
+    if (selectedBrands.size > 0 || selectedPriceRanges.size > 0 || selectedSort !== "featured") {
+        syncUI();
+    }
 
     // =========================================================================
     // TOAST NOTIFICATION
@@ -236,6 +253,45 @@
         return params;
     }
 
+    function updateBrowserUrl() {
+        if (!window.history || typeof window.history.replaceState !== "function") return;
+
+        // Bỏ /page/{n}/ khi áp dụng bộ lọc mới để URL luôn sạch
+        let basePath = window.location.pathname.replace(/\/page\/\d+\/?$/i, "/");
+        const currentParams = new URLSearchParams(window.location.search);
+        const searchTerm = searchInput ? searchInput.value.trim() : (currentParams.get("tim-kiem") || currentParams.get("q") || "");
+
+        const parts = [];
+        if (searchTerm) {
+            const key = currentParams.has("q") && !currentParams.has("tim-kiem") ? "q" : "tim-kiem";
+            parts.push(`${key}=${encodeURIComponent(searchTerm)}`);
+        }
+        if (selectedBrands.size > 0) {
+            const brandList = Array.from(selectedBrands).map(s => encodeURIComponent(s)).join(",");
+            parts.push(`brand=${brandList}`);
+        }
+        if (selectedPriceRanges.size > 0) {
+            const priceList = Array.from(selectedPriceRanges).map(s => encodeURIComponent(s)).join(",");
+            parts.push(`price_ranges=${priceList}`);
+        }
+        if (selectedSort && selectedSort !== "featured") {
+            parts.push(`sort=${encodeURIComponent(selectedSort)}`);
+        }
+
+        let targetUrl;
+        if (parts.length > 0) {
+            const noSlashPath = basePath !== "/" ? basePath.replace(/\/+$/, "") : "/";
+            targetUrl = `${noSlashPath}?${parts.join("&")}`;
+        } else {
+            const slashedPath = basePath === "/" ? "/" : basePath.replace(/\/+$/, "") + "/";
+            targetUrl = slashedPath;
+        }
+
+        if (targetUrl !== window.location.pathname + window.location.search) {
+            window.history.replaceState({}, "", targetUrl);
+        }
+    }
+
     let filterOverlayTimer = null;
 
     function getFilterOverlayBoxes() {
@@ -285,6 +341,7 @@
             loadMoreButton.innerText = "ĐANG TẢI...";
             loadMoreButton.disabled = true;
         } else if (!isLoadMore) {
+            updateBrowserUrl();
             setFilterOverlay(true);
         }
 

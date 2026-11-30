@@ -1,7 +1,13 @@
 @php
     $rawBrands = request('brands', request('brand', ''));
-    $selectedBrands = is_array($rawBrands) ? $rawBrands : array_filter(explode(',', (string)$rawBrands));
+    $selectedBrands = is_array($rawBrands) ? $rawBrands : array_filter(array_map('trim', explode(',', (string) $rawBrands)));
     $brandList = (isset($brands) ? $brands : collect([]))->values();
+    if (!empty($selectedBrands)) {
+        $selectedLookup = array_flip(array_map('strval', $selectedBrands));
+        $brandList = $brandList->sortBy(function ($b) use ($selectedLookup) {
+            return isset($selectedLookup[(string) $b->slug]) ? 0 : 1;
+        })->values();
+    }
     $hasMoreBrands = $brandList->count() > 16;
     $topBrands = $hasMoreBrands ? $brandList->take(15) : $brandList;
     $remainingBrandsCount = max(0, $brandList->count() - 15);
