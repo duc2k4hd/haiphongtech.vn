@@ -288,7 +288,7 @@ body.misutech_product_no_scroll {
 @media (min-width: 1200px) {
     .misutech_product_main_image_button {
         max-height: 580px;
-        padding: 18px;
+        padding: 0;
     }
 
     .misutech_product_title {
@@ -363,7 +363,7 @@ body.misutech_product_no_scroll {
     border-radius: 12px;
     overflow: hidden;
     cursor: zoom-in;
-    padding: 12px;
+    padding: 0;
     box-sizing: border-box;
 }
 
@@ -373,7 +373,7 @@ body.misutech_product_no_scroll {
     max-width: 100%;
     max-height: 100%;
     aspect-ratio: 1 / 1;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
     margin: auto;
     transition:
@@ -3114,7 +3114,7 @@ body.misutech_product_no_scroll {
     }
 
     .misutech_product_main_image_button {
-        padding: 8px;
+        padding: 0;
         border-radius: 8px;
     }
 
