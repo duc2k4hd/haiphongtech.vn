@@ -236,12 +236,39 @@
         return params;
     }
 
+    let filterOverlayTimer = null;
+    const productArea = document.querySelector(".misutech_home_product_area");
+    const sidebarFilters = document.querySelector(".misutech_desktop_sidebar_filters");
+
+    function setFilterOverlay(active) {
+        if (filterOverlayTimer) {
+            window.clearTimeout(filterOverlayTimer);
+            filterOverlayTimer = null;
+        }
+        if (productArea) {
+            let overlay = productArea.querySelector(".misutech_filter_area_overlay");
+            if (!overlay && active) {
+                overlay = document.createElement("div");
+                overlay.className = "misutech_filter_area_overlay";
+                overlay.setAttribute("aria-hidden", "true");
+                overlay.innerHTML = '<div class="misutech_filter_spinner"></div>';
+                productArea.appendChild(overlay);
+            }
+            productArea.classList.toggle("is_filtering", active);
+        }
+        if (sidebarFilters) {
+            sidebarFilters.classList.toggle("is_filtering_lock", active);
+        }
+    }
+
     function applyFilters(isLoadMore = false) {
         if (!productGrid) return;
 
         const offset = (isLoadMore && loadMoreButton) ? (loadMoreButton.getAttribute("data-offset") || 0) : 0;
         const params = buildQueryParams(offset);
         const url = `/api/v1/products/load-more?${params.toString()}`;
+        const startedAt = Date.now();
+        const MIN_OVERLAY_MS = 500;
 
         if (activeFilterController && !isLoadMore) {
             activeFilterController.abort();
@@ -252,6 +279,7 @@
             loadMoreButton.innerText = "ĐANG TẢI...";
             loadMoreButton.disabled = true;
         } else if (!isLoadMore) {
+            setFilterOverlay(true);
             productGrid.style.opacity = "0.4";
             productGrid.style.transition = "opacity 0.2s ease";
         }
@@ -262,45 +290,55 @@
                 return res.json();
             })
             .then(data => {
-                if (!isLoadMore) {
-                    productGrid.innerHTML = data.html || '<div class="misutech_home_no_products">Không có sản phẩm nào phù hợp với bộ lọc.</div>';
-                    productGrid.style.opacity = "1";
-                } else {
-                    if (data.html) productGrid.insertAdjacentHTML("beforeend", data.html);
-                }
-
-                const total = data.total || 0;
-                let newVisible = parseInt(offset) + (data.count || 0);
-
-                if (visibleCount) visibleCount.innerText = newVisible;
-                const totalCountEl = document.getElementById("total-count");
-                if (totalCountEl) totalCountEl.innerText = total;
-
-                const loadArea = document.querySelector(".misutech_home_load_area");
-                if (loadArea) {
-                    if (total === 0) {
-                        loadArea.style.display = "none";
+                const finishRender = () => {
+                    if (!isLoadMore) {
+                        productGrid.innerHTML = data.html || '<div class="misutech_home_no_products">Không có sản phẩm nào phù hợp với bộ lọc.</div>';
+                        productGrid.style.opacity = "1";
+                        setFilterOverlay(false);
                     } else {
-                        loadArea.style.display = "block";
-                        if (progressValue) {
-                            progressValue.style.width = `${Math.min(100, (newVisible / total) * 100)}%`;
-                        }
-                        if (loadMoreButton) {
-                            loadMoreButton.setAttribute("data-offset", newVisible);
-                            loadMoreButton.style.display = (newVisible >= total || data.count === 0) ? "none" : "inline-block";
+                        if (data.html) productGrid.insertAdjacentHTML("beforeend", data.html);
+                    }
+
+                    const total = data.total || 0;
+                    let newVisible = parseInt(offset) + (data.count || 0);
+
+                    if (visibleCount) visibleCount.innerText = newVisible;
+                    const totalCountEl = document.getElementById("total-count");
+                    if (totalCountEl) totalCountEl.innerText = total;
+
+                    const loadArea = document.querySelector(".misutech_home_load_area");
+                    if (loadArea) {
+                        if (total === 0) {
+                            loadArea.style.display = "none";
+                        } else {
+                            loadArea.style.display = "block";
+                            if (progressValue) {
+                                progressValue.style.width = `${Math.min(100, (newVisible / total) * 100)}%`;
+                            }
+                            if (loadMoreButton) {
+                                loadMoreButton.setAttribute("data-offset", newVisible);
+                                loadMoreButton.style.display = (newVisible >= total || data.count === 0) ? "none" : "inline-block";
+                            }
                         }
                     }
-                }
 
-                if (loadMoreButton && isLoadMore) {
-                    loadMoreButton.innerText = "TẢI THÊM SẢN PHẨM";
-                    loadMoreButton.disabled = false;
-                }
+                    if (loadMoreButton && isLoadMore) {
+                        loadMoreButton.innerText = "TẢI THÊM SẢN PHẨM";
+                        loadMoreButton.disabled = false;
+                    }
 
-                // Update live count displays
-                document.querySelectorAll(".misutech_live_count").forEach(el => {
-                    el.textContent = total;
-                });
+                    // Update live count displays
+                    document.querySelectorAll(".misutech_live_count").forEach(el => {
+                        el.textContent = total;
+                    });
+                };
+
+                if (!isLoadMore) {
+                    const remaining = Math.max(0, MIN_OVERLAY_MS - (Date.now() - startedAt));
+                    filterOverlayTimer = window.setTimeout(finishRender, remaining);
+                } else {
+                    finishRender();
+                }
             })
             .catch(err => {
                 if (err.name === "AbortError") return;
@@ -309,7 +347,11 @@
                     loadMoreButton.innerText = "TẢI THÊM SẢN PHẨM";
                     loadMoreButton.disabled = false;
                 }
-                productGrid.style.opacity = "1";
+                const remaining = Math.max(0, MIN_OVERLAY_MS - (Date.now() - startedAt));
+                filterOverlayTimer = window.setTimeout(() => {
+                    productGrid.style.opacity = "1";
+                    setFilterOverlay(false);
+                }, remaining);
             });
     }
 
