@@ -14,6 +14,7 @@ use App\Models\Tag;
 use App\Support\WpUrl;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -195,6 +196,11 @@ class WpContentRouterController extends Controller
             );
         }
 
+        // Các danh mục cũ theo hãng (/hmi-proface/page/2, /cam-bien-omron/page/2...) -> 301 về danh mục gốc
+        if ($catBrandTarget = $this->resolveCategoryBrandRedirectTarget($cleanSlug)) {
+            return $this->redirectPreservingQuery($request, $catBrandTarget, 301);
+        }
+
         // Check if slug is a product category (via SourceUrlRoute or direct Category lookup)
         $normRoot = SourceUrlRoute::normalizePath($cleanSlug);
         $routeEntry = SourceUrlRoute::where('path_hash', hash('sha256', $normRoot))->first();
@@ -357,6 +363,11 @@ class WpContentRouterController extends Controller
 
         // 0. Root Category, Brand Redirect & Post Detail: /{slug}
         if ($cleanRootSlug !== '' && !str_contains($cleanRootSlug, '/')) {
+            // Chuyển hướng 301 cấu trúc danh mục theo hãng cũ (/hmi-proface -> /hmi/, /cam-bien-omron -> /cam-bien/, ...)
+            if ($catBrandTarget = $this->resolveCategoryBrandRedirectTarget($cleanRootSlug)) {
+                return $this->redirectPreservingQuery($request, $catBrandTarget, 301);
+            }
+
             $cat = Category::where('slug', $cleanRootSlug)->where('status', 'active')->first();
             if ($cat) {
                 if ($cat->type === 'post') {
@@ -399,6 +410,9 @@ class WpContentRouterController extends Controller
             $segments = array_values(array_filter(explode('/', $cleanRootSlug)));
             $lastSeg = end($segments);
             if ($lastSeg && !in_array($segments[0], ['product', 'tag', 'tag-san-pham', 'thuong_hieu', 'series', 'documents'], true)) {
+                if ($catBrandTarget = $this->resolveCategoryBrandRedirectTarget($lastSeg)) {
+                    return $this->redirectPreservingQuery($request, $catBrandTarget, 301);
+                }
                 $nestedCat = Category::where('slug', $lastSeg)->where('status', 'active')->first();
                 if ($nestedCat) {
                     return $this->redirectPreservingQuery($request, '/' . $nestedCat->slug, 301);
@@ -675,6 +689,66 @@ class WpContentRouterController extends Controller
         $absTarget = WpUrl::absolute($targetPath);
         $dest = $qs ? "{$absTarget}?{$qs}" : $absTarget;
         return new \Symfony\Component\HttpFoundation\RedirectResponse($dest, $status);
+    }
+
+    /**
+     * Nhận diện slug danh mục theo hãng cấu trúc cũ (vd: hmi-proface -> /hmi/, cam-bien-omron -> /cam-bien/)
+     * để chuyển hướng 301 về danh mục gốc.
+     */
+    private function resolveCategoryBrandRedirectTarget(string $slug): ?string
+    {
+        $clean = trim(mb_strtolower($slug, 'UTF-8'), '/');
+        if ($clean === '' || !str_contains($clean, '-')) {
+            return null;
+        }
+
+        $map = Cache::remember('wp_router_cat_brand_redirect_map', 3600, function () {
+            $catSlugs = Category::where('type', 'product')
+                ->where('status', 'active')
+                ->pluck('slug')
+                ->map(fn ($s) => trim(mb_strtolower((string) $s, 'UTF-8'), '/'))
+                ->filter()
+                ->values()
+                ->all();
+
+            $cats = array_fill_keys($catSlugs, true);
+
+            $brandVariants = [];
+            foreach (Brand::pluck('slug') as $bSlug) {
+                $b = trim(mb_strtolower((string) $bSlug, 'UTF-8'), '/');
+                if ($b === '') {
+                    continue;
+                }
+                $brandVariants[$b] = true;
+                $noHyphen = str_replace('-', '', $b);
+                if ($noHyphen !== '') {
+                    $brandVariants[$noHyphen] = true;
+                }
+            }
+
+            $suffixes = array_keys($brandVariants);
+            usort($suffixes, fn ($a, $b) => strlen($b) <=> strlen($a));
+
+            return [
+                'cats' => $cats,
+                'suffixes' => $suffixes,
+            ];
+        });
+
+        $cats = $map['cats'] ?? [];
+        $suffixes = $map['suffixes'] ?? [];
+
+        foreach ($suffixes as $suffix) {
+            $needle = '-' . $suffix;
+            if (str_ends_with($clean, $needle)) {
+                $base = substr($clean, 0, -strlen($needle));
+                if ($base !== '' && isset($cats[$base])) {
+                    return "/{$base}/";
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
