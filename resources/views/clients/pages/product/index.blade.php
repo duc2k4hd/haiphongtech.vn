@@ -445,13 +445,6 @@
                         <button class="misutech_product_extra_button" type="button" data-open-modal="faq"><span>▣</span>
                             FAQ</button>
                     </div>
-
-                    <div class="misutech_product_shipping_notes">
-                        <p><span class="misutech_product_shipping_icon">◉</span> Giao hàng từ 3 – 7 ngày làm việc.</p>
-                        <p><span class="misutech_product_shipping_icon">▱</span> Sản phẩm chính hãng 100%</p>
-                        <p><span class="misutech_product_shipping_icon">◉</span> Tư vấn hỗ trợ giờ hành chính các ngày
-                            trong tuần, nghỉ Chủ Nhật.</p>
-                    </div>
                 </article>
             </div>
         </section>
