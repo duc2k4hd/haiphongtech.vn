@@ -436,19 +436,11 @@ class SeoSchemaBuilder
                 'position' => 2,
                 'item'     => ['@id' => $baseUrl . '/tu-dong-hoa/', 'name' => 'Tự động hóa'],
             ],
-        ];
-        $pos = 3;
-        if ($post->category) {
-            $crumbItems[] = [
+            [
                 '@type'    => 'ListItem',
-                'position' => $pos++,
-                'item'     => ['@id' => $baseUrl . '/' . trim($post->category->slug, '/') . '/', 'name' => $post->category->name],
-            ];
-        }
-        $crumbItems[] = [
-            '@type'    => 'ListItem',
-            'position' => $pos,
-            'item'     => ['@id' => $postUrl, 'name' => $post->title],
+                'position' => 3,
+                'item'     => ['@id' => $postUrl, 'name' => $post->title],
+            ],
         ];
 
         $tagNames = $post->tags ? $post->tags->pluck('name')->filter()->values()->all() : [];
