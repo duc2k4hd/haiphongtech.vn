@@ -355,6 +355,23 @@
                     if (!isLoadMore) {
                         setFilterOverlay(false);
                         productGrid.innerHTML = data.html || '<div class="misutech_home_no_products">Không có sản phẩm nào phù hợp với bộ lọc.</div>';
+
+                        let paginationWrap = document.querySelector(".misutech_pagination_wrap");
+                        if (!paginationWrap && data.pagination_html && productGrid.parentElement) {
+                            paginationWrap = document.createElement("div");
+                            paginationWrap.className = "misutech_pagination_wrap";
+                            paginationWrap.style.marginTop = "24px";
+                            const noResultsEl = productGrid.parentElement.querySelector(".misutech_home_no_results");
+                            if (noResultsEl && noResultsEl.nextSibling) {
+                                productGrid.parentElement.insertBefore(paginationWrap, noResultsEl.nextSibling);
+                            } else {
+                                productGrid.parentElement.appendChild(paginationWrap);
+                            }
+                        }
+                        if (paginationWrap) {
+                            paginationWrap.innerHTML = data.pagination_html || "";
+                            paginationWrap.style.display = data.pagination_html ? "" : "none";
+                        }
                     } else {
                         if (data.html) productGrid.insertAdjacentHTML("beforeend", data.html);
                     }

@@ -233,10 +233,51 @@ class ShopController extends Controller
             $html .= view('clients.pages.shop.partials.product_card', compact('product'))->render();
         }
 
+        $paginationHtml = '';
+        if ($offset === 0) {
+            $catSlug = trim((string) $request->input('category', ''), '/');
+            $basePath = $catSlug !== '' ? "/{$catSlug}/" : '/shop/';
+
+            $pagQuery = [];
+            if ($request->filled('tim-kiem')) {
+                $pagQuery['tim-kiem'] = $request->input('tim-kiem');
+            } elseif ($request->filled('q')) {
+                $pagQuery['q'] = $request->input('q');
+            }
+            $rawBrand = $request->filled('brand') ? $request->input('brand') : $request->input('brands');
+            if (!empty($rawBrand)) {
+                $pagQuery['brand'] = is_array($rawBrand) ? implode(',', $rawBrand) : (string) $rawBrand;
+            }
+            if ($request->filled('price_ranges')) {
+                $rawPr = $request->input('price_ranges');
+                $pagQuery['price_ranges'] = is_array($rawPr) ? implode(',', $rawPr) : (string) $rawPr;
+            }
+            $sortVal = (string) $request->input('sort', 'featured');
+            if ($sortVal !== '' && $sortVal !== 'featured') {
+                $pagQuery['sort'] = $sortVal;
+            }
+
+            $paginator = new \App\Support\WpLengthAwarePaginator(
+                $products,
+                $slice['total'],
+                ProductCatalogService::PER_PAGE,
+                1,
+                [
+                    'path'  => rtrim($basePath, '/'),
+                    'query' => $pagQuery,
+                ]
+            );
+            $paginator->setWpBaseSlashedPath($basePath);
+            if ($paginator->hasPages()) {
+                $paginationHtml = view('clients.components.pagination', ['paginator' => $paginator])->render();
+            }
+        }
+
         return response()->json([
-            'html'  => $html,
-            'count' => $products->count(),
-            'total' => $slice['total'],
+            'html'            => $html,
+            'pagination_html' => $paginationHtml,
+            'count'           => $products->count(),
+            'total'           => $slice['total'],
         ]);
     }
 

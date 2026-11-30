@@ -28,7 +28,12 @@ class WpLengthAwarePaginator extends LengthAwarePaginator
             : $this->wpBaseSlashedPath . 'page/' . $page . '/';
 
         if (count($this->query) > 0) {
-            $target .= '?' . http_build_query($this->query, '', '&', PHP_QUERY_RFC3986);
+            if ($target !== '/') {
+                $target = rtrim($target, '/');
+            }
+            $qs = http_build_query($this->query, '', '&', PHP_QUERY_RFC3986);
+            $qs = str_replace('%2C', ',', $qs);
+            $target .= '?' . $qs;
         }
 
         return $target . $this->buildFragment();
