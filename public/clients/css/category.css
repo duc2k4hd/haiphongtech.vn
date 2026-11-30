@@ -1582,7 +1582,7 @@ body.misutech_modal_locked {
 .misutech_home_load_area {
     display: flex;
     width: 230px;
-    margin: 85px auto 0;
+    margin: 14px auto 0;
     align-items: center;
     flex-direction: column;
 }
