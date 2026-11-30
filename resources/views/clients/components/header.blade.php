@@ -76,6 +76,84 @@
 
     <nav class="misutech_home_nav" aria-label="Điều hướng chính">
         <div class="misutech_home_container misutech_home_nav_inner">
+            <div class="misutech_nav_cat_wrap" id="hptNavCatWrap">
+                <button type="button"
+                    class="misutech_home_nav_categories"
+                    aria-expanded="false"
+                    aria-controls="hptNavCatDropdown"
+                    aria-haspopup="true">
+                    <svg class="hpt_cat_btn_bars" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                    <span>DANH MỤC SẢN PHẨM</span>
+                    <svg class="hpt_cat_btn_chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+
+                @if(isset($allCategories) && $allCategories->isNotEmpty())
+                    <div class="misutech_home_dropdown_wrapper" id="hptNavCatDropdown" hidden>
+                        <div class="hpt_mega_box">
+                            <ul class="hpt_mega_sidebar" role="menu">
+                                @foreach($allCategories as $catIdx => $catItem)
+                                    <li class="hpt_mega_sidebar_item {{ $catIdx === 0 ? 'is-active' : '' }}" data-cat-panel="hpt-cat-panel-{{ $catItem->id }}">
+                                        <a href="{{ \App\Support\WpUrl::categoryUrl($catItem->slug) }}" class="hpt_mega_sidebar_link">
+                                            <span>{{ $catItem->name }}</span>
+                                            @if($catItem->children && $catItem->children->isNotEmpty())
+                                                <span class="hpt_mega_arrow" aria-hidden="true">›</span>
+                                            @endif
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+
+                            <div class="hpt_mega_panels">
+                                @foreach($allCategories as $catIdx => $catItem)
+                                    <div class="hpt_mega_panel {{ $catIdx === 0 ? 'is-active' : '' }}" id="hpt-cat-panel-{{ $catItem->id }}">
+                                        <div class="hpt_mega_panel_head">
+                                            <a href="{{ \App\Support\WpUrl::categoryUrl($catItem->slug) }}" class="hpt_mega_panel_title">
+                                                {{ $catItem->name }}
+                                            </a>
+                                            <a href="{{ \App\Support\WpUrl::categoryUrl($catItem->slug) }}" class="hpt_mega_panel_all">
+                                                Xem tất cả ›
+                                            </a>
+                                        </div>
+
+                                        @if($catItem->children && $catItem->children->isNotEmpty())
+                                            <div class="hpt_mega_panel_grid">
+                                                @foreach($catItem->children as $childCat)
+                                                    <div class="hpt_mega_group">
+                                                        <a href="{{ \App\Support\WpUrl::categoryUrl($childCat->slug) }}" class="hpt_mega_group_title">
+                                                            {{ $childCat->name }}
+                                                        </a>
+                                                        @if($childCat->children && $childCat->children->isNotEmpty())
+                                                            <ul class="hpt_mega_group_list">
+                                                                @foreach($childCat->children as $grandCat)
+                                                                    <li>
+                                                                        <a href="{{ \App\Support\WpUrl::categoryUrl($grandCat->slug) }}">{{ $grandCat->name }}</a>
+                                                                    </li>
+                                                                @endforeach
+                                                            </ul>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <div class="hpt_mega_empty">
+                                                <p>Xem toàn bộ thiết bị thuộc danh mục <strong>{{ $catItem->name }}</strong> chính hãng tại {{ $brandName }}.</p>
+                                                <a href="{{ \App\Support\WpUrl::categoryUrl($catItem->slug) }}" class="hpt_mega_empty_btn">Khám phá {{ $catItem->name }} ›</a>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
             <div class="misutech_home_nav_links">
                 @if(isset($headerMenuItems) && $headerMenuItems->isNotEmpty())
                     @foreach($headerMenuItems as $navItem)

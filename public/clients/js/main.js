@@ -152,15 +152,14 @@
             });
         });
 
-    const categoryToggle = document.querySelector(
-        ".misutech_home_nav_categories",
-    );
-    const dropdownWrapper = document.querySelector(
-        ".misutech_home_dropdown_wrapper",
-    );
+    const navCatWrap = document.getElementById("hptNavCatWrap");
+    const categoryToggle = document.querySelector(".misutech_home_nav_categories");
+    const dropdownWrapper = document.querySelector(".misutech_home_dropdown_wrapper");
     const menuBackdrop = document.getElementById("menuBackdrop");
+    let menuHoverCloseTimer = null;
 
     function closeCategoryMenu() {
+        clearTimeout(menuHoverCloseTimer);
         if (dropdownWrapper && !dropdownWrapper.hidden) {
             dropdownWrapper.hidden = true;
             if (categoryToggle) categoryToggle.setAttribute("aria-expanded", "false");
@@ -169,11 +168,50 @@
     }
 
     function openCategoryMenu() {
+        clearTimeout(menuHoverCloseTimer);
         if (dropdownWrapper) {
             dropdownWrapper.hidden = false;
             if (categoryToggle) categoryToggle.setAttribute("aria-expanded", "true");
             if (menuBackdrop) menuBackdrop.classList.add("active");
         }
+    }
+
+    function scheduleCloseCategoryMenu() {
+        clearTimeout(menuHoverCloseTimer);
+        menuHoverCloseTimer = setTimeout(() => {
+            closeCategoryMenu();
+        }, 200);
+    }
+
+    if (navCatWrap && dropdownWrapper) {
+        // Mở mượt khi hover vào nút hoặc panel, và giữ độ trễ 200ms khi di chuột ra ngoài để không bị tắt hụt
+        navCatWrap.addEventListener("mouseenter", () => {
+            if (window.matchMedia("(hover: hover)").matches) {
+                openCategoryMenu();
+            }
+        });
+        navCatWrap.addEventListener("mouseleave", () => {
+            if (window.matchMedia("(hover: hover)").matches) {
+                scheduleCloseCategoryMenu();
+            }
+        });
+
+        // Chuyển đổi panel bên phải mượt mà khi rê chuột qua từng danh mục gốc ở cột trái
+        const sidebarItems = dropdownWrapper.querySelectorAll(".hpt_mega_sidebar_item");
+        const megaPanels = dropdownWrapper.querySelectorAll(".hpt_mega_panel");
+
+        sidebarItems.forEach((item) => {
+            item.addEventListener("mouseenter", () => {
+                const targetId = item.dataset.catPanel;
+                sidebarItems.forEach((el) => el.classList.remove("is-active"));
+                megaPanels.forEach((p) => p.classList.remove("is-active"));
+                item.classList.add("is-active");
+                const targetPanel = targetId ? document.getElementById(targetId) : null;
+                if (targetPanel) {
+                    targetPanel.classList.add("is-active");
+                }
+            });
+        });
     }
 
     if (categoryToggle) {
@@ -197,7 +235,7 @@
 
     document.addEventListener("click", (e) => {
         if (dropdownWrapper && !dropdownWrapper.hidden) {
-            if (!dropdownWrapper.contains(e.target) && !categoryToggle.contains(e.target)) {
+            if (!dropdownWrapper.contains(e.target) && (!categoryToggle || !categoryToggle.contains(e.target))) {
                 closeCategoryMenu();
             }
         }

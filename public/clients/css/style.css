@@ -569,24 +569,45 @@ a {
     font-weight: 700;
 }
 
-.misutech_home_nav_categories {
-    width: 255px;
-    border: 0;
-    background: var(--misutech_home_primary_dark);
-    color: var(--misutech_home_white);
+.misutech_nav_cat_wrap {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 11px;
-    padding: 0 18px;
-    font-weight: 700;
-    height: 46px;
-    min-height: 100%;
-    position: relative;
-    transition: background 0.18s ease;
+    flex-shrink: 0;
 }
 
-.misutech_home_nav_categories:hover {
-    background: var(--misutech_home_primary_deep);
+.misutech_home_nav_categories {
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--misutech_home_primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.misutech_home_nav_categories:hover,
+.misutech_home_nav_categories[aria-expanded="true"] {
+    background: #f0f7ff;
+    color: var(--misutech_home_primary_dark);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.hpt_cat_btn_chevron {
+    transition: transform 0.2s ease;
+}
+
+.misutech_home_nav_categories[aria-expanded="true"] .hpt_cat_btn_chevron {
+    transform: rotate(180deg);
 }
 
 .misutech_home_nav_links {
@@ -599,18 +620,211 @@ a {
 
 .misutech_home_dropdown_wrapper {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 6px);
     left: 0;
-    width: 100%;
+    width: min(980px, calc(100vw - 32px));
     z-index: 1005 !important;
+    background: #ffffff;
+    border: 1px solid #dbe5f0;
+    border-radius: 8px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
+    overflow: hidden;
 }
 
-.misutech_home_dropdown_wrapper .misutech_home_category_menu {
-    width: 255px;
-    border: 1px solid var(--misutech_home_line);
-    border-top: none;
-    box-shadow: 0 12px 32px rgba(17, 69, 116, 0.18);
-    border-radius: 0 0 6px 6px;
+.misutech_home_dropdown_wrapper::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 0;
+    right: 0;
+    height: 10px;
+}
+
+.misutech_home_dropdown_wrapper[hidden] {
+    display: none !important;
+}
+
+.hpt_mega_box {
+    display: grid;
+    grid-template-columns: 265px minmax(0, 1fr);
+    height: min(500px, calc(100vh - 150px));
+    background: #ffffff;
+}
+
+.hpt_mega_sidebar {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+    background: #f8fafc;
+    border-right: 1px solid #e2e8f0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.hpt_mega_sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.hpt_mega_sidebar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+.hpt_mega_sidebar_link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.hpt_mega_sidebar_item.is-active .hpt_mega_sidebar_link,
+.hpt_mega_sidebar_link:hover {
+    background: #ffffff;
+    color: var(--misutech_home_primary);
+    border-left-color: var(--misutech_home_primary);
+}
+
+.hpt_mega_arrow {
+    font-size: 15px;
+    color: #94a3b8;
+    line-height: 1;
+}
+
+.hpt_mega_sidebar_item.is-active .hpt_mega_arrow {
+    color: var(--misutech_home_primary);
+}
+
+.hpt_mega_panels {
+    padding: 18px 22px;
+    overflow-y: auto;
+    background: #ffffff;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.hpt_mega_panel {
+    display: none;
+}
+
+.hpt_mega_panel.is-active {
+    display: block;
+}
+
+.hpt_mega_panel_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.hpt_mega_panel_title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    text-decoration: none;
+}
+
+.hpt_mega_panel_title:hover {
+    color: var(--misutech_home_primary);
+}
+
+.hpt_mega_panel_all {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--misutech_home_primary);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.hpt_mega_panel_all:hover {
+    text-decoration: underline;
+}
+
+.hpt_mega_panel_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 20px;
+}
+
+.hpt_mega_group_title {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #114574;
+    text-decoration: none;
+    margin-bottom: 6px;
+    line-height: 1.35;
+}
+
+.hpt_mega_group_title:hover {
+    color: var(--misutech_home_primary);
+    text-decoration: underline;
+}
+
+.hpt_mega_group_list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hpt_mega_group_list li {
+    margin-bottom: 4px;
+}
+
+.hpt_mega_group_list a {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #475569;
+    text-decoration: none;
+    line-height: 1.4;
+    display: inline-block;
+    transition: color 0.12s ease;
+}
+
+.hpt_mega_group_list a:hover {
+    color: var(--misutech_home_primary);
+    text-decoration: underline;
+}
+
+.hpt_mega_empty {
+    padding: 18px 20px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: #475569;
+    font-size: 13.5px;
+    font-weight: 400;
+}
+
+.hpt_mega_empty p {
+    margin: 0 0 12px;
+}
+
+.hpt_mega_empty_btn {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 5px;
+    background: var(--misutech_home_primary);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.hpt_mega_empty_btn:hover {
+    background: var(--misutech_home_primary_dark);
+    color: #ffffff;
 }
 
 .misutech_home_nav_link {
@@ -1970,10 +2184,18 @@ a {
     }
 
     .misutech_home_nav_categories {
-        width: 220px;
-        padding: 0 14px;
+        height: 32px;
+        padding: 0 11px;
         font-size: 12px;
         flex-shrink: 0;
+    }
+
+    .hpt_mega_box {
+        grid-template-columns: 220px minmax(0, 1fr);
+    }
+
+    .hpt_mega_panel_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .misutech_home_nav_links {
