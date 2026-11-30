@@ -459,13 +459,25 @@
         });
     });
 
-    // 9. Accordion bật/tắt các nhóm bộ lọc (Khoảng giá, Thương hiệu...)
+    // 9. Accordion bật/tắt các nhóm bộ lọc (Khoảng giá, Danh mục sản phẩm...)
     document.querySelectorAll(".misutech_home_filter_group_toggle").forEach(toggleBtn => {
         toggleBtn.addEventListener("click", () => {
             const group = toggleBtn.closest(".misutech_home_filter_group");
             if (!group) return;
             const isCollapsed = group.classList.toggle("is_collapsed");
             toggleBtn.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+        });
+    });
+
+    // 10. Accordion xổ xuống cho cây Danh mục sản phẩm ở sidebar trái
+    document.querySelectorAll(".misutech_sidebar_cat_toggle").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const item = btn.closest(".misutech_sidebar_cat_item");
+            if (!item) return;
+            const isOpen = item.classList.toggle("is_open");
+            btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
         });
     });
 

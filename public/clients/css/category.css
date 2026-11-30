@@ -175,6 +175,91 @@
     display: none;
 }
 
+/* Cây danh mục sản phẩm show xuống ở sidebar trái */
+.misutech_sidebar_cat_list,
+.misutech_sidebar_cat_children {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.misutech_sidebar_cat_children {
+    display: none;
+    padding-left: 12px;
+    border-left: 1px solid #e2e8f0;
+    margin-left: 6px;
+}
+
+.misutech_sidebar_cat_item.is_open > .misutech_sidebar_cat_children {
+    display: block;
+}
+
+.misutech_sidebar_cat_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+}
+
+.misutech_sidebar_cat_row:hover {
+    background: #f4f8fc;
+}
+
+.misutech_sidebar_cat_row.is_active {
+    background: #eef5fc;
+}
+
+.misutech_sidebar_cat_link {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 6px;
+    color: #1e293b;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.misutech_sidebar_cat_row:hover .misutech_sidebar_cat_link,
+.misutech_sidebar_cat_row.is_active .misutech_sidebar_cat_link {
+    color: var(--misutech_home_primary, #1e73be);
+    font-weight: 600;
+}
+
+.misutech_sidebar_cat_children .misutech_sidebar_cat_link {
+    font-size: 13px;
+    padding: 6px;
+    color: #334155;
+}
+
+.misutech_sidebar_cat_toggle {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.15s ease, transform 0.2s ease, background-color 0.15s ease;
+}
+
+.misutech_sidebar_cat_toggle:hover {
+    color: var(--misutech_home_primary, #1e73be);
+    background: #e8f2fb;
+}
+
+.misutech_sidebar_cat_item.is_open > .misutech_sidebar_cat_row .misutech_sidebar_cat_toggle svg {
+    transform: rotate(90deg);
+    color: var(--misutech_home_primary, #1e73be);
+}
+
 .misutech_home_filter_reset {
     padding: 0;
     color: #94a3b8;

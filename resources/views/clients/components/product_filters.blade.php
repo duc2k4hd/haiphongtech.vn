@@ -78,7 +78,11 @@
     </section>
     @endif
 
-    {{-- Nhóm Lọc Thương Hiệu --}}
+    {{-- Nhóm Danh Mục Sản Phẩm (hiển thị dạng cây xổ xuống) --}}
+    @if(isset($allCategories) && $allCategories->isNotEmpty())
+    @php
+        $activeCatId = isset($category) ? (int) $category->id : 0;
+    @endphp
     <section class="misutech_home_filter_group">
         <div class="misutech_home_filter_group_header">
             <h3 class="misutech_home_filter_group_title">
@@ -86,38 +90,89 @@
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #1e73be; flex-shrink: 0;">
                         <polyline points="6 9 12 15 18 9"></polyline>
                     </svg>
-                    <span>THƯƠNG HIỆU</span>
+                    <span>DANH MỤC SẢN PHẨM</span>
                 </button>
             </h3>
-            <button class="misutech_home_filter_reset" type="button" data-reset-modal="brands">ĐẶT LẠI</button>
         </div>
-        
-        <div class="misutech_home_filter_group_body">
-            <div class="misutech_sidebar_brand_search">
-                <input type="text" 
-                       class="misutech_brand_search_input" 
-                       placeholder="Tìm thương hiệu..." 
-                       aria-label="Tìm thương hiệu">
-            </div>
 
-            <div class="misutech_desktop_brand_list" data-searchable-brand-grid>
-                @foreach ($brandList as $brand)
+        <div class="misutech_home_filter_group_body">
+            <ul class="misutech_sidebar_cat_list">
+                @foreach ($allCategories as $cat)
                     @php
-                        $isSelected = in_array($brand->slug, $selectedBrands);
+                        $childrenLvl2 = $cat->children ?? collect();
+                        $hasChildren2 = $childrenLvl2->isNotEmpty();
+                        $isCatActive = $activeCatId === (int) $cat->id;
+                        $isChild2Active = $hasChildren2 && $childrenLvl2->contains(function ($c2) use ($activeCatId) {
+                            if ((int) $c2->id === $activeCatId) return true;
+                            return ($c2->children ?? collect())->contains(fn ($c3) => (int) $c3->id === $activeCatId);
+                        });
+                        $isOpen1 = $isCatActive || $isChild2Active;
                     @endphp
-                    <label class="misutech_filter_check_item misutech_brand_check_item" data-brand-name="{{ Str::lower($brand->name) }}">
-                        <input type="checkbox" 
-                               class="misutech_brand_cb" 
-                               name="brand[]"
-                               value="{{ $brand->slug }}" 
-                               {{ $isSelected ? 'checked' : '' }}>
-                        <span class="misutech_custom_box"></span>
-                        <span class="misutech_check_text">{{ $brand->name }}</span>
-                    </label>
+                    <li class="misutech_sidebar_cat_item {{ $isOpen1 ? 'is_open' : '' }}">
+                        <div class="misutech_sidebar_cat_row {{ $isCatActive ? 'is_active' : '' }}">
+                            <a href="{{ \App\Support\WpUrl::categoryUrl($cat->slug) }}" class="misutech_sidebar_cat_link">
+                                {{ $cat->name }}
+                            </a>
+                            @if ($hasChildren2)
+                                <button type="button" class="misutech_sidebar_cat_toggle"
+                                    aria-expanded="{{ $isOpen1 ? 'true' : 'false' }}"
+                                    aria-label="Mở danh mục con {{ $cat->name }}">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                    </svg>
+                                </button>
+                            @endif
+                        </div>
+
+                        @if ($hasChildren2)
+                            <ul class="misutech_sidebar_cat_children">
+                                @foreach ($childrenLvl2 as $cat2)
+                                    @php
+                                        $childrenLvl3 = $cat2->children ?? collect();
+                                        $hasChildren3 = $childrenLvl3->isNotEmpty();
+                                        $isCat2Active = $activeCatId === (int) $cat2->id;
+                                        $isChild3Active = $hasChildren3 && $childrenLvl3->contains(fn ($c3) => (int) $c3->id === $activeCatId);
+                                        $isOpen2 = $isCat2Active || $isChild3Active;
+                                    @endphp
+                                    <li class="misutech_sidebar_cat_item {{ $isOpen2 ? 'is_open' : '' }}">
+                                        <div class="misutech_sidebar_cat_row {{ $isCat2Active ? 'is_active' : '' }}">
+                                            <a href="{{ \App\Support\WpUrl::categoryUrl($cat2->slug) }}" class="misutech_sidebar_cat_link">
+                                                {{ $cat2->name }}
+                                            </a>
+                                            @if ($hasChildren3)
+                                                <button type="button" class="misutech_sidebar_cat_toggle"
+                                                    aria-expanded="{{ $isOpen2 ? 'true' : 'false' }}"
+                                                    aria-label="Mở danh mục con {{ $cat2->name }}">
+                                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                                    </svg>
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        @if ($hasChildren3)
+                                            <ul class="misutech_sidebar_cat_children">
+                                                @foreach ($childrenLvl3 as $cat3)
+                                                    <li class="misutech_sidebar_cat_item">
+                                                        <div class="misutech_sidebar_cat_row {{ $activeCatId === (int) $cat3->id ? 'is_active' : '' }}">
+                                                            <a href="{{ \App\Support\WpUrl::categoryUrl($cat3->slug) }}" class="misutech_sidebar_cat_link">
+                                                                {{ $cat3->name }}
+                                                            </a>
+                                                        </div>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </li>
                 @endforeach
-            </div>
+            </ul>
         </div>
     </section>
+    @endif
 </aside>
 
 {{-- ========================================================================= --}}
