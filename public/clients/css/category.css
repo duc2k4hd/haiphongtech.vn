@@ -146,6 +146,35 @@
     color: #1e293b;
 }
 
+.misutech_home_filter_group_toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.misutech_home_filter_group_toggle svg {
+    transition: transform 0.2s ease;
+}
+
+.misutech_home_filter_group.is_collapsed .misutech_home_filter_group_header {
+    margin-bottom: 0;
+}
+
+.misutech_home_filter_group.is_collapsed .misutech_home_filter_group_toggle svg {
+    transform: rotate(-90deg);
+}
+
+.misutech_home_filter_group.is_collapsed .misutech_home_filter_group_body {
+    display: none;
+}
+
 .misutech_home_filter_reset {
     padding: 0;
     color: #94a3b8;

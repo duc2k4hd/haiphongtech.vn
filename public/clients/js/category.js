@@ -459,6 +459,16 @@
         });
     });
 
+    // 9. Accordion bật/tắt các nhóm bộ lọc (Khoảng giá, Thương hiệu...)
+    document.querySelectorAll(".misutech_home_filter_group_toggle").forEach(toggleBtn => {
+        toggleBtn.addEventListener("click", () => {
+            const group = toggleBtn.closest(".misutech_home_filter_group");
+            if (!group) return;
+            const isCollapsed = group.classList.toggle("is_collapsed");
+            toggleBtn.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+        });
+    });
+
     // View Columns switcher (3, 2, 1)
     document.querySelectorAll(".misutech_home_view_button").forEach((button) => {
         button.addEventListener("click", () => {
