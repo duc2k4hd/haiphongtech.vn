@@ -108,13 +108,9 @@
             <div class="misutech_home_container">
                 <ol class="misutech_blog_breadcrumb_list">
                     <li><a href="/">Trang chủ</a></li>
-                    <li class="separator">»</li>
+                    <li class="separator">&gt;</li>
                     <li><a href="/tu-dong-hoa/">Tự động hóa</a></li>
-                    @if($post->category)
-                        <li class="separator">»</li>
-                        <li><a href="/{{ $post->category->slug }}/">{{ $post->category->name }}</a></li>
-                    @endif
-                    <li class="separator">»</li>
+                    <li class="separator">&gt;</li>
                     <li class="current" aria-current="page">{{ Str::limit($post->title, 55) }}</li>
                 </ol>
             </div>
