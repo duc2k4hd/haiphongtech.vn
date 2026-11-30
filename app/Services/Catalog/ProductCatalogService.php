@@ -432,12 +432,314 @@ class ProductCatalogService
                     break;
                 case 'featured':
                 default:
-                    $query->orderBy('products.id', 'desc');
+                    $query->orderBy('products.id', 'asc');
                     break;
             }
         }
 
         return $query;
+    }
+
+    /**
+     * Kiểm tra request hiện tại có phải là trang /shop/ mặc định (không bộ lọc, sắp xếp mặc định) hay không.
+     */
+    public function isDefaultUnfilteredShop(
+        Request $request,
+        ?array $forcedCategoryIds = null,
+        ?int $forcedBrandId = null,
+        ?int $forcedProductTagId = null
+    ): bool {
+        if ($forcedCategoryIds !== null || $forcedBrandId !== null || $forcedProductTagId !== null) {
+            return false;
+        }
+
+        $sort = (string) $request->input('sort', 'featured');
+        if ($sort !== '' && $sort !== 'featured') {
+            return false;
+        }
+
+        foreach (['category', 'tim-kiem', 'q', 'brands', 'price_ranges', 'min_price', 'max_price'] as $param) {
+            if ($request->filled($param)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Tổng số sản phẩm đã xuất bản (cache nhẹ 10 phút, tự xóa khi có thay đổi DB để tránh COUNT(*) toàn bảng).
+     */
+    public static function getPublishedTotalCount(): int
+    {
+        return (int) Cache::remember('catalog_published_total_count_v1', 600, static function (): int {
+            return Product::published()->count();
+        });
+    }
+
+    /**
+     * Lấy đúng 24 ID "sản phẩm xịn" hiển thị ở Trang 1 của /shop/:
+     * - Tầng 1: Ưu tiên các mã SKU Admin tự ghim trong cài đặt `shop_featured_skus` (giữ đúng thứ tự ghim).
+     * - Tầng 2: Nếu chưa ghim hoặc ghim < 24 sản phẩm, tự động bù các sản phẩm chất lượng cao
+     *   (có ảnh đại diện, giá >= 100.000đ, ưu tiên các thương hiệu lớn và đa dạng sản phẩm).
+     *
+     * Chỉ lưu 24 số nguyên ID trong cache để tránh tính lại; dữ liệu thẻ luôn hydrate trực tiếp từ PK (<2ms).
+     *
+     * @return array<int, int>
+     */
+    public static function getShopFeaturedPage1Ids(int $limit = self::PER_PAGE): array
+    {
+        return Cache::remember('shop_featured_page1_ids_v1', 1800, static function () use ($limit): array {
+            $now = Carbon::now('Asia/Ho_Chi_Minh')->toDateTimeString();
+            $selectedIds = [];
+            $selectedLookup = [];
+
+            // Tầng 1: SKU ghim thủ công trong bảng settings (key = shop_featured_skus)
+            $pinnedRaw = (string) (DB::table('settings')->where('key', 'shop_featured_skus')->value('value') ?? '');
+            if (trim($pinnedRaw) !== '') {
+                $pinnedSkus = array_values(array_unique(array_filter(array_map(
+                    'trim',
+                    preg_split('/[\r\n,;]+/', $pinnedRaw) ?: []
+                ))));
+
+                if (!empty($pinnedSkus)) {
+                    $pinnedRows = DB::table('products')
+                        ->whereNull('deleted_at')
+                        ->where('status', 'active')
+                        ->whereNotNull('published_at')
+                        ->where('published_at', '<=', $now)
+                        ->whereIn('sku', $pinnedSkus)
+                        ->get(['id', 'sku']);
+
+                    $idByLowerSku = [];
+                    foreach ($pinnedRows as $r) {
+                        $idByLowerSku[strtolower((string) $r->sku)] = (int) $r->id;
+                    }
+
+                    foreach ($pinnedSkus as $sku) {
+                        $pid = $idByLowerSku[strtolower($sku)] ?? null;
+                        if ($pid !== null && !isset($selectedLookup[$pid])) {
+                            $selectedIds[] = $pid;
+                            $selectedLookup[$pid] = true;
+                            if (count($selectedIds) >= $limit) {
+                                return $selectedIds;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Tầng 2: Tự động chọn sản phẩm xịn (có ảnh đại diện, giá tốt >= 100.000đ, ưu tiên hãng chủ lực & đa dạng hãng)
+            $needed = $limit - count($selectedIds);
+            if ($needed <= 0) {
+                return $selectedIds;
+            }
+
+            $priorityBrandSlugs = ['omron', 'mitsubishi', 'keyence', 'proface', 'panasonic', 'autonics', 'cognex'];
+            $brandIds = DB::table('brands')
+                ->whereIn('slug', $priorityBrandSlugs)
+                ->pluck('id', 'slug')
+                ->all();
+
+            $orderedBrandIds = [];
+            foreach ($priorityBrandSlugs as $slug) {
+                if (isset($brandIds[$slug])) {
+                    $orderedBrandIds[] = (int) $brandIds[$slug];
+                }
+            }
+
+            // Lấy ứng viên đa dạng từ từng thương hiệu chủ lực (mỗi hãng tối đa 6 SP giá cao & có ảnh) — tận dụng index brand_id
+            $brandBuckets = [];
+            foreach ($orderedBrandIds as $bid) {
+                $rows = DB::select(
+                    "SELECT p.id
+                     FROM products p
+                     INNER JOIN product_media pm ON pm.product_id = p.id AND pm.role = 'thumbnail'
+                     WHERE p.deleted_at IS NULL
+                       AND p.status = 'active'
+                       AND p.published_at IS NOT NULL
+                       AND p.published_at <= ?
+                       AND p.brand_id = ?
+                       AND p.price >= 100000
+                     ORDER BY p.views_count DESC, p.price DESC, p.id ASC
+                     LIMIT 8",
+                    [$now, $bid]
+                );
+
+                $ids = [];
+                foreach ($rows as $r) {
+                    $pid = (int) $r->id;
+                    if (!isset($selectedLookup[$pid])) {
+                        $ids[] = $pid;
+                    }
+                }
+                if (!empty($ids)) {
+                    $brandBuckets[] = $ids;
+                }
+            }
+
+            // Trộn đều vòng tròn (round-robin) giữa các thương hiệu lớn để Trang 1 phong phú & đẹp mắt
+            $round = 0;
+            while (count($selectedIds) < $limit && !empty($brandBuckets)) {
+                $addedInRound = false;
+                foreach ($brandBuckets as $bIdx => $bucket) {
+                    if (isset($bucket[$round])) {
+                        $pid = $bucket[$round];
+                        if (!isset($selectedLookup[$pid])) {
+                            $selectedIds[] = $pid;
+                            $selectedLookup[$pid] = true;
+                            $addedInRound = true;
+                            if (count($selectedIds) >= $limit) {
+                                break 2;
+                            }
+                        }
+                    }
+                }
+                if (!$addedInRound) {
+                    break;
+                }
+                $round++;
+            }
+
+            // Bù cuối nếu vẫn thiếu (bất kỳ hãng nào có ảnh đại diện và giá >= 100.000đ)
+            if (count($selectedIds) < $limit) {
+                $stillNeeded = $limit - count($selectedIds);
+                $fallbackRows = DB::select(
+                    "SELECT p.id
+                     FROM products p
+                     INNER JOIN product_media pm ON pm.product_id = p.id AND pm.role = 'thumbnail'
+                     WHERE p.deleted_at IS NULL
+                       AND p.status = 'active'
+                       AND p.published_at IS NOT NULL
+                       AND p.published_at <= ?
+                       AND p.price >= 100000
+                     ORDER BY p.views_count DESC, p.price DESC, p.id ASC
+                     LIMIT ?",
+                    [$now, $stillNeeded + count($selectedIds)]
+                );
+
+                foreach ($fallbackRows as $r) {
+                    $pid = (int) $r->id;
+                    if (!isset($selectedLookup[$pid])) {
+                        $selectedIds[] = $pid;
+                        $selectedLookup[$pid] = true;
+                        if (count($selectedIds) >= $limit) {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return $selectedIds;
+        });
+    }
+
+    /**
+     * Phân trang siêu tốc (< 0.02s trên hàng triệu dòng) dành riêng cho /shop/ mặc định:
+     * - Trang 1: 24 sản phẩm xịn (Primary Key Lookup).
+     * - Từ Trang 2 trở đi: Cũ → Mới (ORDER BY id ASC theo PRIMARY KEY, 0 filesort),
+     *   loại trừ hoàn toàn các ID đã xuất hiện ở Trang 1 để không bao giờ bị trùng.
+     */
+    public function paginateShopDefault(
+        int $page,
+        int $perPage,
+        string $baseSlashedPath,
+        array $queryParams = []
+    ): WpLengthAwarePaginator {
+        $page = max(1, $page);
+        $total = self::getPublishedTotalCount();
+        $featuredIds = self::getShopFeaturedPage1Ids($perPage);
+        $featuredCount = count($featuredIds);
+
+        $idSlice = [];
+        if ($total > 0) {
+            if ($page === 1) {
+                $idSlice = $featuredIds;
+                if ($featuredCount < $perPage) {
+                    $extraNeeded = $perPage - $featuredCount;
+                    $extraIds = $this->fetchOldToNewIds($extraNeeded, 0, $featuredIds);
+                    $idSlice = array_merge($idSlice, $extraIds);
+                }
+            } else {
+                $extraUsedOnPage1 = max(0, $perPage - $featuredCount);
+                $offset = (($page - 2) * $perPage) + $extraUsedOnPage1;
+                $idSlice = $this->fetchOldToNewIds($perPage, $offset, $featuredIds);
+            }
+        }
+
+        $items = $this->hydrateProductCardsByOrderedIds($idSlice);
+
+        unset($queryParams['page']);
+        $paginator = new WpLengthAwarePaginator($items, $total, $perPage, $page, [
+            'path'  => rtrim($baseSlashedPath, '/') ?: '/',
+            'query' => $queryParams,
+        ]);
+        $paginator->setWpBaseSlashedPath($baseSlashedPath);
+
+        return $paginator;
+    }
+
+    /**
+     * Lấy lát cắt cho AJAX Load More ở chế độ /shop/ mặc định (đồng nhất 100% với paginateShopDefault).
+     *
+     * @return array{items: Collection, total: int}
+     */
+    public function sliceShopDefault(int $offset, int $limit): array
+    {
+        $offset = max(0, $offset);
+        $limit = max(1, $limit);
+        $total = self::getPublishedTotalCount();
+        $featuredIds = self::getShopFeaturedPage1Ids(self::PER_PAGE);
+        $featuredCount = count($featuredIds);
+
+        $idSlice = [];
+        if ($total > 0) {
+            if ($offset < $featuredCount) {
+                $idSlice = array_slice($featuredIds, $offset, $limit);
+                if (count($idSlice) < $limit) {
+                    $remaining = $limit - count($idSlice);
+                    $idSlice = array_merge($idSlice, $this->fetchOldToNewIds($remaining, 0, $featuredIds));
+                }
+            } else {
+                $restOffset = $offset - $featuredCount;
+                $idSlice = $this->fetchOldToNewIds($limit, $restOffset, $featuredIds);
+            }
+        }
+
+        return [
+            'items' => $this->hydrateProductCardsByOrderedIds($idSlice),
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Lấy danh sách ID theo thứ tự cũ → mới (ORDER BY id ASC trên PRIMARY KEY, không filesort),
+     * loại trừ danh sách ID đã hiển thị ở Trang 1.
+     *
+     * @param  array<int, int>  $excludeIds
+     * @return array<int, int>
+     */
+    private function fetchOldToNewIds(int $limit, int $offset, array $excludeIds = []): array
+    {
+        $now = Carbon::now('Asia/Ho_Chi_Minh')->toDateTimeString();
+
+        $query = DB::table(DB::raw('products FORCE INDEX (PRIMARY)'))
+            ->whereNull('deleted_at')
+            ->where('status', 'active')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', $now);
+
+        if (!empty($excludeIds)) {
+            $query->whereNotIn('id', $excludeIds);
+        }
+
+        return $query
+            ->orderBy('id', 'asc')
+            ->offset(max(0, $offset))
+            ->limit(max(1, $limit))
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

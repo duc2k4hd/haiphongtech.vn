@@ -1765,6 +1765,8 @@ class ProductsImportCsvCommand extends Command
         foreach ([
             'home_category_sections_map',
             'catalog_category_product_counts_v1',
+            'catalog_published_total_count_v1',
+            'shop_featured_page1_ids_v1',
             'shop_sidebar_categories',
             'shop_filter_brands_nonempty_v1',
             'shop_max_price',

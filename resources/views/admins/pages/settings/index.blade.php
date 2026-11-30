@@ -370,11 +370,19 @@
                         </div>
 
                         <!-- Bản quyền chân trang -->
-                        <div class="col-12 mb-0">
+                        <div class="col-12 mb-3">
                             <label class="form-label-clean">Nội Dung Bản Quyền Chân Trang (Copyright)</label>
                             <textarea name="copyright" class="form-control form-control-clean" rows="2" 
                                       placeholder="Copyright &copy; 2026 Hải Phòng Tech. All Rights Reserved.">{{ $settings->copyright ?? '' }}</textarea>
                             <small class="text-muted">Hỗ trợ mã HTML đơn giản hoặc văn bản thuần.</small>
+                        </div>
+
+                        <!-- Danh sách SKU ghim Trang 1 Cửa hàng (/shop/) -->
+                        <div class="col-12 mb-0">
+                            <label class="form-label-clean">Mã SKU Sản Phẩm Nổi Bật Trang 1 Cửa Hàng (/shop/)</label>
+                            <textarea name="shop_featured_skus" class="form-control form-control-clean" rows="2"
+                                      placeholder="Nhập danh sách mã SKU cách nhau bằng dấu phẩy hoặc xuống dòng (VD: S8VK-C24024, MR-J4-10B, FX3G-24MR/ES-A)... Để trống để hệ thống tự chọn sản phẩm nổi bật.">{{ $settings->shop_featured_skus ?? '' }}</textarea>
+                            <small class="text-muted">Trang 1 của /shop/ sẽ ưu tiên hiển thị đúng các mã SKU này trước; nếu để trống hoặc ít hơn 24 mã, hệ thống tự động chọn bù sản phẩm có ảnh đẹp, giá tốt và đa dạng hãng lớn. Từ trang 2 trở đi hiển thị theo thứ tự cũ → mới.</small>
                         </div>
                     </div>
                 </div>

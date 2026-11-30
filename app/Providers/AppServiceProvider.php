@@ -129,6 +129,8 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            Cache::forget('catalog_published_total_count_v1');
+            Cache::forget('shop_featured_page1_ids_v1');
             \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('shop_sidebar_categories');
             Cache::forget('shop_filter_brands');
@@ -153,6 +155,8 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            Cache::forget('catalog_published_total_count_v1');
+            Cache::forget('shop_featured_page1_ids_v1');
             \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('shop_sidebar_categories');
             Cache::forget('shop_filter_brands');
@@ -179,6 +183,8 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            Cache::forget('catalog_published_total_count_v1');
+            Cache::forget('shop_featured_page1_ids_v1');
             \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_blog_sections_map');
             Cache::forget('home_blog_sections_payload_v2');
@@ -195,6 +201,8 @@ class AppServiceProvider extends ServiceProvider
             Cache::forget('home_category_sections_map_v2');
             Cache::forget('home_category_sections_payload_v3');
             Cache::forget('catalog_category_product_counts_v1');
+            Cache::forget('catalog_published_total_count_v1');
+            Cache::forget('shop_featured_page1_ids_v1');
             \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
             Cache::forget('home_blog_sections_map');
             Cache::forget('home_blog_sections_payload_v2');
@@ -286,6 +294,8 @@ class AppServiceProvider extends ServiceProvider
         Setting::saved(function () {
             Cache::forget('global_shared_view_data_v2');
             Cache::forget('global_settings');
+            Cache::forget('shop_featured_page1_ids_v1');
+            \App\Services\Catalog\ProductCatalogService::bumpCacheVersion();
         });
         SupportContact::saved(function () {
             Cache::forget('global_shared_view_data_v2');

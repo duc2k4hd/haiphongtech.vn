@@ -142,29 +142,38 @@ class ShopController extends Controller
 
         $isDefaultArchive = empty(array_diff_key($request->query(), ['page' => true]));
 
-        $baseQuery = $this->catalogService->buildQuery(
-            $request,
-            forcedCategoryIds: null,
-            forcedBrandId: $forcedBrandId,
-            forcedProductTagId: $forcedTagId
-        );
-
-        $products = $isDefaultArchive
-            ? $this->catalogService->paginateCachedArchive(
-                $scopeKey,
-                $baseQuery,
-                max(1, $page),
-                ProductCatalogService::PER_PAGE,
-                $basePath,
-                $request->query()
-            )
-            : $this->catalogService->paginateDeferred(
-                $baseQuery,
+        if ($this->catalogService->isDefaultUnfilteredShop($request, null, $forcedBrandId, $forcedTagId)) {
+            $products = $this->catalogService->paginateShopDefault(
                 max(1, $page),
                 ProductCatalogService::PER_PAGE,
                 $basePath,
                 $request->query()
             );
+        } else {
+            $baseQuery = $this->catalogService->buildQuery(
+                $request,
+                forcedCategoryIds: null,
+                forcedBrandId: $forcedBrandId,
+                forcedProductTagId: $forcedTagId
+            );
+
+            $products = $isDefaultArchive
+                ? $this->catalogService->paginateCachedArchive(
+                    $scopeKey,
+                    $baseQuery,
+                    max(1, $page),
+                    ProductCatalogService::PER_PAGE,
+                    $basePath,
+                    $request->query()
+                )
+                : $this->catalogService->paginateDeferred(
+                    $baseQuery,
+                    max(1, $page),
+                    ProductCatalogService::PER_PAGE,
+                    $basePath,
+                    $request->query()
+                );
+        }
 
         if ($page > 1 && $products->isEmpty()) {
             abort(404);
@@ -211,8 +220,12 @@ class ShopController extends Controller
         $offset = (int) $request->input('offset', 0);
         $limit = $offset === 0 ? ProductCatalogService::PER_PAGE : 8;
 
-        $baseQuery = $this->catalogService->buildQuery($request);
-        $slice = $this->catalogService->sliceDeferred($baseQuery, $offset, $limit);
+        if ($this->catalogService->isDefaultUnfilteredShop($request)) {
+            $slice = $this->catalogService->sliceShopDefault($offset, $limit);
+        } else {
+            $baseQuery = $this->catalogService->buildQuery($request);
+            $slice = $this->catalogService->sliceDeferred($baseQuery, $offset, $limit);
+        }
         $products = $slice['items'];
 
         $html = '';
