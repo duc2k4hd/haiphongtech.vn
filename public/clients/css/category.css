@@ -2685,6 +2685,10 @@ body.misutech_modal_locked {
         overflow: hidden !important;
     }
 
+    .misutech_brand_card_tile:nth-child(n+8) {
+        display: none !important;
+    }
+
     .misutech_brand_logo_text {
         font-size: 10px !important;
         white-space: nowrap !important;
