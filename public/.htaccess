@@ -2,30 +2,45 @@
     RewriteEngine On
 
     # Chặn bot không có header User-Agent
-    <IfModule mod_rewrite.c>
-        RewriteCond %{HTTP_USER_AGENT} ^-?$
-        RewriteRule ^ - [F,L]
-    </IfModule>
+    RewriteCond %{HTTP_USER_AGENT} ^-?$
+    RewriteRule ^ - [F,L]
 
     # Giới hạn query string quá dài (chặn DDoS qua URL dài bất thường)
-    <IfModule mod_rewrite.c>
-        RewriteCond %{QUERY_STRING} ^.{2000,}$ [NC]
-        RewriteRule ^ - [F,L]
-    </IfModule>
+    RewriteCond %{QUERY_STRING} ^.{2000,}$ [NC]
+    RewriteRule ^ - [F,L]
 
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
     </IfModule>
 
-    # Chuẩn hóa www.haiphongtech.vn -> haiphongtech.vn (chỉ kích hoạt khi khớp host thật)
-    RewriteCond %{HTTP_HOST} ^www\.haiphongtech\.vn$ [NC]
+    # Chuyển toàn bộ subdomain *.haiphongtech.vn (trừ demo.haiphongtech.vn) -> https://haiphongtech.vn
+    RewriteCond %{HTTP_HOST} !^demo\.haiphongtech\.vn$ [NC]
+    RewriteCond %{HTTP_HOST} ^.+\.haiphongtech\.vn$ [NC]
     RewriteRule ^ https://haiphongtech.vn%{REQUEST_URI} [R=301,L]
+
+    # Ép HTTPS cho domain chính và bản demo
+    RewriteCond %{HTTP_HOST} ^(demo\.)?haiphongtech\.vn$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # Loại bỏ /index.php khỏi URL khi truy cập trực tiếp (tránh trùng lặp nội dung SEO)
+    RewriteCond %{THE_REQUEST} \s/+index\.php(?:/([^\s\?]*))?[\s\?] [NC]
+    RewriteRule ^ /%1 [R=301,L]
 
     # Gộp nhiều "//" liên tiếp trong path
     RewriteCond %{REQUEST_URI} ^(.*)//+(.*)$
     RewriteRule ^ %1/%2 [R=301,L]
 
-    # QUAN TRỌNG: KHÔNG cắt dấu "/" cuối URL (bảo toàn trailing-slash chuẩn WordPress haiphongtech.vn)
+    # Ép thêm dấu "/" cuối URL cho GET/HEAD (chuẩn WordPress haiphongtech.vn)
+    # Bỏ qua file/thư mục thật, đường dẫn hệ thống và URL có phần mở rộng (.xml, .css, .js, .webp...)
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/(admin|api|up|wp-json|storage|clients|admins|build|sitemaps)(/|$) [NC]
+    RewriteCond %{REQUEST_URI} !\.[a-zA-Z0-9]{1,8}$
+    RewriteCond %{REQUEST_URI} !/$
+    RewriteRule ^(.*)$ /$1/ [R=301,L]
 
     # Giữ Authorization / XSRF Token
     RewriteCond %{HTTP:Authorization} .
@@ -37,6 +52,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/xml application/rss+xml image/svg+xml
 </IfModule>
 
 <IfModule mod_expires.c>
@@ -55,4 +74,9 @@
     ExpiresByType text/javascript A31557600
     ExpiresByType application/javascript A31557600
     ExpiresByType font/woff2 A31557600
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

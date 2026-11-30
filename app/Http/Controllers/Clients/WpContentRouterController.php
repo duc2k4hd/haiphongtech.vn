@@ -370,6 +370,9 @@ class WpContentRouterController extends Controller
 
             $cat = Category::where('slug', $cleanRootSlug)->where('status', 'active')->first();
             if ($cat) {
+                if ($redirect = $this->enforceTrailingSlash($request, "/{$cat->slug}/")) {
+                    return $redirect;
+                }
                 if ($cat->type === 'post') {
                     return $this->renderPostCategoryArchive($request, $cat, 1);
                 }
