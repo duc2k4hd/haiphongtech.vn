@@ -333,6 +333,7 @@ body.misutech_product_no_scroll {
 
     .misutech_product_gallery {
         position: relative;
+        top: auto;
         width: 100%;
         max-width: 520px;
         margin: 0 auto;
@@ -530,6 +531,15 @@ body.misutech_product_no_scroll {
 .misutech_product_product_info {
     position: relative;
     padding-top: 0;
+}
+
+@media (min-width: 992px) {
+    .misutech_product_gallery,
+    .misutech_product_product_info {
+        position: sticky;
+        top: 96px;
+        align-self: start;
+    }
 }
 
 .misutech_product_title {
