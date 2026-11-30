@@ -32,9 +32,16 @@
     RewriteCond %{REQUEST_URI} ^(.*)//+(.*)$
     RewriteRule ^ %1/%2 [R=301,L]
 
-    # Ép thêm dấu "/" cuối URL cho GET/HEAD (chuẩn WordPress haiphongtech.vn)
+    # Khi URL có query string (?...) -> bỏ dấu "/" ngay trước dấu "?" (trừ trang chủ "/")
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{QUERY_STRING} .+
+    RewriteCond %{REQUEST_URI} ^/(.+)/$
+    RewriteRule ^ /%1 [R=301,L]
+
+    # Ép thêm dấu "/" cuối URL cho GET/HEAD khi KHÔNG có query string (chuẩn WordPress haiphongtech.vn)
     # Bỏ qua file/thư mục thật, đường dẫn hệ thống và URL có phần mở rộng (.xml, .css, .js, .webp...)
     RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{QUERY_STRING} ^$
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} !^/(admin|api|up|wp-json|storage|clients|admins|build|sitemaps)(/|$) [NC]

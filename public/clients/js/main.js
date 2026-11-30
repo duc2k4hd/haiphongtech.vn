@@ -475,7 +475,7 @@
 
         const renderResults = (data, query) => {
             const items = Array.isArray(data?.items) ? data.items : [];
-            const viewAllUrl = data?.view_all_url || `/shop/?q=${encodeURIComponent(query)}`;
+            const viewAllUrl = data?.view_all_url || `/shop?q=${encodeURIComponent(query)}`;
 
             if (items.length === 0) {
                 dropdown.innerHTML = `<div class="misutech_search_suggest_status">Không tìm thấy sản phẩm phù hợp với “${escapeHtml(query)}”</div>`;

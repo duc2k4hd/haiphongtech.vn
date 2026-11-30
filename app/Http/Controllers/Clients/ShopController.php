@@ -110,7 +110,7 @@ class ShopController extends Controller
         return response()->json([
             'query' => $q,
             'items' => $items,
-            'view_all_url' => '/shop/?q=' . urlencode($q),
+            'view_all_url' => '/shop?q=' . urlencode($q),
         ]);
     }
 

@@ -458,7 +458,7 @@ class ProductCatalogService
             return false;
         }
 
-        foreach (['category', 'tim-kiem', 'q', 'brands', 'price_ranges', 'min_price', 'max_price'] as $param) {
+        foreach (['category', 'tim-kiem', 'q', 'brand', 'brands', 'price_ranges', 'min_price', 'max_price'] as $param) {
             if ($request->filled($param)) {
                 return false;
             }

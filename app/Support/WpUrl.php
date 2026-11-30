@@ -74,7 +74,7 @@ class WpUrl
     public static function brandUrl(string $slug, int $page = 1): string
     {
         $clean = trim($slug, '/');
-        return self::absolute('/shop/?brand=' . rawurlencode($clean));
+        return self::absolute('/shop?brand=' . rawurlencode($clean));
     }
 
     public static function productTagUrl(string $slug, int $page = 1): string

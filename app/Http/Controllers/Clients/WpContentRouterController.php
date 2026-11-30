@@ -680,6 +680,17 @@ class WpContentRouterController extends Controller
             return null;
         }
         $rawPath = rawurldecode(WpUrl::rawRequestPath($request));
+        $hasQuery = ($qs = $request->getQueryString()) !== null && $qs !== '';
+
+        // Khi có query string (?...) -> không được có "/" trước dấu "?" (trừ trang chủ "/")
+        if ($hasQuery) {
+            if ($rawPath !== '/' && str_ends_with($rawPath, '/')) {
+                $noSlashPath = rtrim($expectedSlashedPath, '/');
+                return $this->redirectPreservingQuery($request, $noSlashPath !== '' ? $noSlashPath : '/', 301);
+            }
+            return null;
+        }
+
         if ($rawPath !== '/' && !str_ends_with($rawPath, '/')) {
             return $this->redirectPreservingQuery($request, $expectedSlashedPath, 301);
         }
