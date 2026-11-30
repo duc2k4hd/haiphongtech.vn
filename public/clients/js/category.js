@@ -237,27 +237,33 @@
     }
 
     let filterOverlayTimer = null;
-    const productArea = document.querySelector(".misutech_home_product_area");
-    const sidebarFilters = document.querySelector(".misutech_desktop_sidebar_filters");
+
+    function getFilterOverlayBoxes() {
+        return [
+            document.querySelector(".misutech_brand_grid_wrapper"),
+            document.querySelector(".misutech_home_product_grid"),
+            document.querySelector(".misutech_desktop_price_list"),
+        ].filter(Boolean);
+    }
 
     function setFilterOverlay(active) {
         if (filterOverlayTimer) {
             window.clearTimeout(filterOverlayTimer);
             filterOverlayTimer = null;
         }
-        if (productArea) {
-            let overlay = productArea.querySelector(".misutech_filter_area_overlay");
+        getFilterOverlayBoxes().forEach(box => {
+            let overlay = box.querySelector(":scope > .misutech_box_overlay");
             if (!overlay && active) {
                 overlay = document.createElement("div");
-                overlay.className = "misutech_filter_area_overlay";
+                overlay.className = "misutech_box_overlay";
                 overlay.setAttribute("aria-hidden", "true");
-                overlay.innerHTML = '<div class="misutech_filter_spinner"></div>';
-                productArea.appendChild(overlay);
+                overlay.innerHTML = '<div class="misutech_box_spinner"></div>';
+                box.appendChild(overlay);
             }
-            productArea.classList.toggle("is_filtering", active);
-        }
-        if (sidebarFilters) {
-            sidebarFilters.classList.toggle("is_filtering_lock", active);
+            box.classList.toggle("is_box_filtering", active);
+        });
+        if (sortSelect) {
+            sortSelect.disabled = active;
         }
     }
 
@@ -280,8 +286,6 @@
             loadMoreButton.disabled = true;
         } else if (!isLoadMore) {
             setFilterOverlay(true);
-            productGrid.style.opacity = "0.4";
-            productGrid.style.transition = "opacity 0.2s ease";
         }
 
         fetch(url, { signal: activeFilterController.signal })
@@ -292,9 +296,8 @@
             .then(data => {
                 const finishRender = () => {
                     if (!isLoadMore) {
-                        productGrid.innerHTML = data.html || '<div class="misutech_home_no_products">Không có sản phẩm nào phù hợp với bộ lọc.</div>';
-                        productGrid.style.opacity = "1";
                         setFilterOverlay(false);
+                        productGrid.innerHTML = data.html || '<div class="misutech_home_no_products">Không có sản phẩm nào phù hợp với bộ lọc.</div>';
                     } else {
                         if (data.html) productGrid.insertAdjacentHTML("beforeend", data.html);
                     }
@@ -349,7 +352,6 @@
                 }
                 const remaining = Math.max(0, MIN_OVERLAY_MS - (Date.now() - startedAt));
                 filterOverlayTimer = window.setTimeout(() => {
-                    productGrid.style.opacity = "1";
                     setFilterOverlay(false);
                 }, remaining);
             });

@@ -265,35 +265,37 @@
     color: var(--misutech_home_primary, #1e73be);
 }
 
-/* Overlay chống spam khi lọc sản phẩm (giữ tối thiểu 0.5s) */
-.misutech_home_product_area {
+/* Overlay riêng cho từng box khi lọc (căn giữa trong mỗi box, giữ tối thiểu 0.5s) */
+.misutech_brand_grid_wrapper,
+.misutech_home_product_grid,
+.misutech_desktop_price_list {
     position: relative;
 }
 
-.misutech_filter_area_overlay {
+.misutech_box_overlay {
     position: absolute;
     inset: 0;
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.75);
     backdrop-filter: blur(1px);
     z-index: 25;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    padding-top: 120px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease;
+    border-radius: 4px;
 }
 
-.misutech_home_product_area.is_filtering .misutech_filter_area_overlay {
+.is_box_filtering > .misutech_box_overlay {
     opacity: 1;
     pointer-events: auto;
     cursor: wait;
 }
 
-.misutech_filter_spinner {
-    width: 34px;
-    height: 34px;
+.misutech_box_spinner {
+    width: 30px;
+    height: 30px;
     border: 3px solid #dbeafe;
     border-top-color: var(--misutech_home_primary, #1e73be);
     border-radius: 50%;
@@ -304,19 +306,6 @@
     to {
         transform: rotate(360deg);
     }
-}
-
-.misutech_desktop_sidebar_filters.is_filtering_lock {
-    position: relative;
-}
-
-.misutech_desktop_sidebar_filters.is_filtering_lock::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(255, 255, 255, 0.45);
-    z-index: 20;
-    cursor: wait;
 }
 
 .misutech_home_filter_reset {
