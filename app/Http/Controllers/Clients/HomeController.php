@@ -374,34 +374,8 @@ class HomeController extends Controller
             ];
         });
 
-        // 4. Partner Brands (mảng thuần)
-        $partnerBrandsData = Cache::remember('home_partner_brands', 3600, function () {
-            $prioritySlugs = [
-                'autonics', 'omron', 'panasonic', 'pro-face', 'keyence', 'mitsubishi',
-                'cognex', 'schneider', 'siemens', 'honeywell', 'delta', 'abb',
-                'fuji', 'ls', 'smc', 'airtac', 'sick', 'festo',
-            ];
-
-            $brands = Brand::where('status', 'active')
-                ->select(['id', 'name', 'slug', 'logo'])
-                ->orderBy('name', 'asc')
-                ->get();
-
-            return $brands->sortBy(function ($brand) use ($prioritySlugs) {
-                $idx = array_search(strtolower((string) $brand->slug), $prioritySlugs, true);
-                return $idx === false ? 999 . '_' . strtolower((string) $brand->name) : sprintf('%03d', $idx);
-            })->values()->map(function ($brand) {
-                return [
-                    'id' => $brand->id,
-                    'name' => $brand->name,
-                    'slug' => $brand->slug,
-                    'logo' => $brand->logo,
-                ];
-            })->all();
-        });
-
-        $partnerBrands = collect(is_array($partnerBrandsData) ? $partnerBrandsData : [])
-            ->map(fn ($item) => (object) (is_array($item) ? $item : (array) $item));
+        // 4. Partner Brands (dùng chung cache)
+        $partnerBrands = \App\Models\Brand::getPartnerBrands();
 
         // 5. Home Page SEO Meta (mảng thuần, tránh cache Eloquent Model)
         $cachedHomePage = Cache::remember('home_page_role_data_v2', 3600, function () {

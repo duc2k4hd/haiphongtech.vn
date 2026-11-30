@@ -2,6 +2,8 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class Brand extends Model
 {
@@ -19,4 +21,38 @@ class Brand extends Model
 
     public function products() { return $this->hasMany(Product::class); }
     public function series() { return $this->hasMany(Series::class); }
+
+    /**
+     * Lấy danh sách thương hiệu đối tác đã sắp xếp ưu tiên và lưu cache.
+     */
+    public static function getPartnerBrands(): Collection
+    {
+        $partnerBrandsData = Cache::remember('home_partner_brands', 3600, function () {
+            $prioritySlugs = [
+                'autonics', 'omron', 'panasonic', 'pro-face', 'keyence', 'mitsubishi',
+                'cognex', 'schneider', 'siemens', 'honeywell', 'delta', 'abb',
+                'fuji', 'ls', 'smc', 'airtac', 'sick', 'festo',
+            ];
+
+            $brands = static::where('status', 'active')
+                ->select(['id', 'name', 'slug', 'logo'])
+                ->orderBy('name', 'asc')
+                ->get();
+
+            return $brands->sortBy(function ($brand) use ($prioritySlugs) {
+                $idx = array_search(strtolower((string) $brand->slug), $prioritySlugs, true);
+                return $idx === false ? 999 . '_' . strtolower((string) $brand->name) : sprintf('%03d', $idx);
+            })->values()->map(function ($brand) {
+                return [
+                    'id' => $brand->id,
+                    'name' => $brand->name,
+                    'slug' => $brand->slug,
+                    'logo' => $brand->logo,
+                ];
+            })->all();
+        });
+
+        return collect(is_array($partnerBrandsData) ? $partnerBrandsData : [])
+            ->map(fn ($item) => (object) (is_array($item) ? $item : (array) $item));
+    }
 }

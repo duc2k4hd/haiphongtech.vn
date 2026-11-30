@@ -4,7 +4,6 @@
 }
 .misutech_home_hero .misutech_home_container,
 .misutech_home_catalog_section .misutech_home_container,
-.misutech_home_partners .misutech_home_container,
 .misutech_home_content_area .misutech_home_container,
 .misutech_home_service_bar .misutech_home_container {
     width: min(1380px, calc(100% - 32px));
@@ -411,197 +410,6 @@ a.misutech_home_section_banner_link:hover .misutech_home_section_banner_img {
     opacity: 0.9;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   PARTNERS CAROUSEL ("CÁC ĐỐI TÁC CỦA CHÚNG TÔI")
-   ═══════════════════════════════════════════════════════════════════════════ */
-.misutech_home_partners {
-    padding: 36px 0 38px;
-    background: var(--misutech_home_white);
-    border-top: 1px solid var(--misutech_home_line);
-    border-bottom: 1px solid var(--misutech_home_line);
-}
-.misutech_home_partners_header {
-    text-align: center;
-    margin-bottom: 26px;
-}
-.misutech_home_partners_title {
-    margin: 0;
-    color: var(--misutech_home_primary);
-    font-size: 22px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-}
-.misutech_home_partners_divider {
-    display: block;
-    width: 64px;
-    height: 3px;
-    margin: 10px auto 0;
-    border-radius: 3px;
-    background: var(--misutech_home_primary);
-}
-.misutech_home_partners_slider {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-.misutech_home_partners_viewport {
-    width: 100%;
-    overflow: hidden;
-    padding: 8px 2px 12px;
-}
-.misutech_home_partners_track {
-    display: flex;
-    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
-    will-change: transform;
-}
-.misutech_home_partners_page {
-    flex: 0 0 100%;
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 16px;
-    padding: 0;
-    box-sizing: border-box;
-}
-.misutech_home_partner_card {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 82px;
-    padding: 12px 14px;
-    background: var(--misutech_home_white);
-    border: 1px solid var(--misutech_home_line);
-    border-radius: 6px;
-    box-shadow: 0 4px 14px rgba(30, 115, 190, 0.08);
-    text-decoration: none;
-    transition:
-        transform 0.22s ease,
-        border-color 0.22s ease,
-        box-shadow 0.22s ease,
-        background-color 0.22s ease;
-    box-sizing: border-box;
-}
-.misutech_home_partner_card:hover {
-    transform: translateY(-3px);
-    border-color: var(--misutech_home_primary);
-    background: var(--misutech_home_primary_soft);
-    box-shadow: 0 8px 22px rgba(30, 115, 190, 0.16);
-}
-.misutech_home_partner_logo {
-    max-width: 100%;
-    max-height: 52px;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    display: block;
-    transition: transform 0.22s ease;
-}
-.misutech_home_partner_card:hover .misutech_home_partner_logo {
-    transform: scale(1.04);
-}
-.misutech_home_partner_wordmark {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 4px;
-    width: 100%;
-}
-.misutech_home_partner_name {
-    color: var(--misutech_home_primary_deep);
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    line-height: 1.2;
-    word-break: break-word;
-    transition: color 0.2s ease;
-}
-.misutech_home_partner_card:hover .misutech_home_partner_name {
-    color: var(--misutech_home_primary);
-}
-.misutech_home_partner_tag {
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.8px;
-    color: var(--misutech_home_primary);
-    background: var(--misutech_home_primary_light);
-    padding: 2px 7px;
-    border-radius: 10px;
-}
-.misutech_home_partners_nav {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 4;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 1px solid var(--misutech_home_line);
-    background: var(--misutech_home_white);
-    color: var(--misutech_home_primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 3px 10px rgba(30, 115, 190, 0.12);
-    transition:
-        background-color 0.2s ease,
-        color 0.2s ease,
-        border-color 0.2s ease;
-}
-.misutech_home_partners_nav:hover {
-    background: var(--misutech_home_primary);
-    border-color: var(--misutech_home_primary);
-    color: var(--misutech_home_white);
-}
-.misutech_home_partners_prev {
-    left: 0;
-}
-.misutech_home_partners_next {
-    right: 0;
-}
-.misutech_home_partners_footer {
-    margin-top: 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-}
-.misutech_home_partners_dots {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
-.misutech_home_partners_dot {
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: var(--misutech_home_line);
-    transition: width 0.22s ease, background-color 0.22s ease;
-}
-.misutech_home_partners_dot[aria-current="true"] {
-    width: 22px;
-    background: var(--misutech_home_primary);
-}
-.misutech_home_partners_all_link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--misutech_home_primary);
-    font-size: 13px;
-    font-weight: 700;
-    transition: color 0.15s ease;
-}
-.misutech_home_partners_all_link:hover {
-    color: var(--misutech_home_primary_dark);
-    text-decoration: underline;
-}
-
 .misutech_home_content_area {
     padding: 34px 0 38px;
 }
@@ -779,26 +587,6 @@ a.misutech_home_section_banner_link:hover .misutech_home_section_banner_img {
     .misutech_home_catalog_grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
-    }
-
-    /* Partners Carousel Tablet (4 columns x 3 rows per slide) */
-    .misutech_home_partners {
-        padding: 28px 0 30px;
-    }
-    .misutech_home_partners_title {
-        font-size: 19px;
-    }
-    .misutech_home_partners_page {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        padding: 0 32px;
-    }
-    .misutech_home_partner_card {
-        height: 76px;
-        padding: 10px 12px;
-    }
-    .misutech_home_partner_name {
-        font-size: 13px;
     }
 
     /* Tech News & Blog Grid (2 columns side by side) */
@@ -986,41 +774,6 @@ a.misutech_home_section_banner_link:hover .misutech_home_section_banner_img {
     }
     .misutech_home_catalog_grid .misutech_home_product_card {
         min-height: auto;
-    }
-
-    /* Partners Carousel Mobile (3 columns x 4 rows per slide) */
-    .misutech_home_partners {
-        padding: 22px 0 24px;
-    }
-    .misutech_home_partners_header {
-        margin-bottom: 16px;
-    }
-    .misutech_home_partners_title {
-        font-size: 16px;
-    }
-    .misutech_home_partners_page {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        padding: 0 28px;
-    }
-    .misutech_home_partner_card {
-        height: 66px;
-        padding: 8px 6px;
-        border-radius: 5px;
-    }
-    .misutech_home_partner_logo {
-        max-height: 40px;
-    }
-    .misutech_home_partner_name {
-        font-size: 11px;
-        letter-spacing: 0.2px;
-    }
-    .misutech_home_partner_tag {
-        display: none;
-    }
-    .misutech_home_partners_nav {
-        width: 28px;
-        height: 28px;
     }
 
     /* Tech News & Blog Section */

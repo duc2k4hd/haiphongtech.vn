@@ -647,3 +647,83 @@
     );
 })();
 
+/* Partners Carousel ("Các đối tác của chúng tôi") */
+(() => {
+    const partnerSliders = document.querySelectorAll("[data-partners-slider]");
+    partnerSliders.forEach((partnerSlider) => {
+        const section = partnerSlider.closest(".misutech_home_partners") || document;
+        const track = partnerSlider.querySelector("[data-partners-track]");
+        const pages = partnerSlider.querySelectorAll("[data-partners-page]");
+        const prevBtn = partnerSlider.querySelector("[data-partners-prev]");
+        const nextBtn = partnerSlider.querySelector("[data-partners-next]");
+        const partnerDots = section.querySelectorAll("[data-partners-dot]");
+        const totalPages = pages.length;
+        let currentPage = 0;
+        let partnerTimer;
+        let touchStartX = 0;
+
+        function goToPartnerPage(index) {
+            if (!track || totalPages <= 0) return;
+            currentPage = (index + totalPages) % totalPages;
+            track.style.transform = `translate3d(-${currentPage * 100}%, 0, 0)`;
+            partnerDots.forEach((dot, i) => {
+                dot.setAttribute("aria-current", i === currentPage ? "true" : "false");
+            });
+        }
+
+        function startPartnerAuto() {
+            if (totalPages <= 1) return;
+            clearInterval(partnerTimer);
+            partnerTimer = setInterval(() => goToPartnerPage(currentPage + 1), 6000);
+        }
+
+        if (totalPages <= 1) {
+            if (prevBtn) prevBtn.style.display = "none";
+            if (nextBtn) nextBtn.style.display = "none";
+        } else {
+            if (prevBtn) {
+                prevBtn.addEventListener("click", () => {
+                    goToPartnerPage(currentPage - 1);
+                    startPartnerAuto();
+                });
+            }
+            if (nextBtn) {
+                nextBtn.addEventListener("click", () => {
+                    goToPartnerPage(currentPage + 1);
+                    startPartnerAuto();
+                });
+            }
+            partnerDots.forEach((dot, idx) => {
+                dot.addEventListener("click", () => {
+                    goToPartnerPage(idx);
+                    startPartnerAuto();
+                });
+            });
+
+            partnerSlider.addEventListener("mouseenter", () => clearInterval(partnerTimer));
+            partnerSlider.addEventListener("mouseleave", startPartnerAuto);
+
+            partnerSlider.addEventListener(
+                "touchstart",
+                (e) => {
+                    touchStartX = e.changedTouches[0].clientX;
+                },
+                { passive: true },
+            );
+            partnerSlider.addEventListener(
+                "touchend",
+                (e) => {
+                    const deltaX = e.changedTouches[0].clientX - touchStartX;
+                    if (Math.abs(deltaX) > 40) {
+                        goToPartnerPage(deltaX < 0 ? currentPage + 1 : currentPage - 1);
+                        startPartnerAuto();
+                    }
+                },
+                { passive: true },
+            );
+
+            startPartnerAuto();
+        }
+    });
+})();
+

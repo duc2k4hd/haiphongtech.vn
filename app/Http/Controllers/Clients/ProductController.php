@@ -174,7 +174,9 @@ class ProductController extends Controller
             ]);
         }
 
-        return view('clients.pages.product.index', compact('product', 'categoryBreadcrumbs', 'seriesProducts', 'embeddedSeriesModels', 'relatedProducts'));
+        $partnerBrands = \App\Models\Brand::getPartnerBrands();
+
+        return view('clients.pages.product.index', compact('product', 'categoryBreadcrumbs', 'seriesProducts', 'embeddedSeriesModels', 'relatedProducts', 'partnerBrands'));
     }
 
     /**

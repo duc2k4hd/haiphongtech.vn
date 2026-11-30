@@ -760,6 +760,8 @@
         @endif
     </div>
 
+    @include('clients.components.partners_section')
+
     <aside class="misutech_product_cart_drawer" aria-hidden="true">
         <div class="misutech_product_cart_drawer_header">
             <h2 class="misutech_product_cart_drawer_title">Giỏ hàng</h2><button class="misutech_product_cart_close"
