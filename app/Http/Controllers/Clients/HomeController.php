@@ -265,12 +265,15 @@ class HomeController extends Controller
             $grouped = [];
             foreach ($rows as $b) {
                 $grouped[$b->position][] = [
-                    'id' => $b->id,
-                    'title' => $b->title,
-                    'image' => $b->image,
-                    'link' => $b->link,
-                    'position' => $b->position,
-                    'status' => $b->status,
+                    'id'          => $b->id,
+                    'title'       => $b->title,
+                    'subtitle'    => $b->subtitle ?? '',
+                    'description' => $b->description ?? '',
+                    'button_text' => $b->button_text ?? null,
+                    'image'       => $b->image,
+                    'link'        => $b->link,
+                    'position'    => $b->position,
+                    'status'      => $b->status,
                 ];
             }
             return $grouped;

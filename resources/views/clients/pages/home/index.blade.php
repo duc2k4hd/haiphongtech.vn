@@ -167,15 +167,19 @@
                                 style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;" />
                             <div class="misutech_home_hero_overlay">
                                 <div class="misutech_home_hero_copy">
-                                    <p class="misutech_home_hero_eyebrow">
-                                        {{ $banner->subtitle }}
-                                    </p>
+                                    @if(!empty($banner->subtitle))
+                                        <p class="misutech_home_hero_eyebrow">
+                                            {{ $banner->subtitle }}
+                                        </p>
+                                    @endif
                                     <h1 class="misutech_home_hero_title">
-                                        {!! nl2br(e($banner->title)) !!}
+                                        {!! nl2br(e($banner->title ?? '')) !!}
                                     </h1>
-                                    <p class="misutech_home_hero_desc">
-                                        {{ $banner->description }}
-                                    </p>
+                                    @if(!empty($banner->description))
+                                        <p class="misutech_home_hero_desc">
+                                            {{ $banner->description }}
+                                        </p>
+                                    @endif
                                     <a class="misutech_home_primary_button"
                                         href="{{ $banner->link ?? '#' }}">{{ $banner->button_text ?? 'MUA NGAY' }}</a>
                                 </div>
