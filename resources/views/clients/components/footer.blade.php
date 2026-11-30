@@ -127,9 +127,15 @@
 
     <div class="misutech_home_footer_bottom">
         <div class="misutech_home_container misutech_home_footer_bottom_wrap">
+            @php
+                $copyrightText = trim((string) ($settings->copyright ?? ''));
+                if ($copyrightText === '') {
+                    $copyrightText = '© ' . date('Y') . ' ' . $companyName . '. Bảo lưu mọi quyền.';
+                }
+            @endphp
             <div class="misutech_home_footer_copy">
                 <img width="24" height="24" src="{{ $faviconSmall }}" alt="{{ $brandName }}" loading="lazy" decoding="async">
-                <span>{{ $settings->copyright ?? ('© ' . date('Y') . ' ' . $companyName . '. Bảo lưu mọi quyền.') }}</span>
+                <span>{{ $copyrightText }}</span>
             </div>
             <div class="misutech_home_footer_trust">
                 <a href="/sitemap_index.xml">Sitemap</a>

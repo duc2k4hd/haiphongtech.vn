@@ -2951,8 +2951,8 @@ a {
     }
 
     .misutech_home_footer_bottom {
-        padding: 20px 0 24px;
-        background: #e3ecf3;
+        padding: 16px 0 34px;
+        background: #eaf1f8;
         border-top: 1px solid #d8e5f1;
     }
 
@@ -2962,40 +2962,52 @@ a {
         align-items: center;
         justify-content: center;
         text-align: center;
-        gap: 14px;
+        gap: 10px;
         width: 100%;
     }
 
     .misutech_home_footer_copy {
-        display: flex;
-        flex-direction: column;
+        display: inline-flex;
+        flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
         text-align: center;
         gap: 8px;
         font-size: 12px;
-        line-height: 1.6;
-        color: #475569;
+        line-height: 1.5;
+        color: #334155;
         width: 100%;
-        padding: 0 12px;
+        padding: 0 8px;
         box-sizing: border-box;
     }
 
     .misutech_home_footer_copy img {
-        width: 36px;
-        max-width: 36px;
-        height: auto;
+        width: 22px;
+        height: 22px;
+        max-width: 22px;
+        border-radius: 4px;
         object-fit: contain;
-        margin: 0 auto;
+        margin: 0;
         display: block;
+        flex-shrink: 0;
     }
 
     .misutech_home_footer_trust {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
+        gap: 8px;
         width: 100%;
-        margin-top: 2px;
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .misutech_home_footer_trust a {
+        color: #1e73be;
+        font-weight: 600;
+        text-decoration: none;
     }
 
     .misutech_home_footer_trust img {
