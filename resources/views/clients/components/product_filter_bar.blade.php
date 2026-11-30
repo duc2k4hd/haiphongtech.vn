@@ -38,12 +38,6 @@
             <span class="misutech_chip_badge" id="filter_badge_price" style="display: none;">0</span>
         </button>
 
-        <button type="button" class="misutech_chip_btn" data-open-modal="modal-brands" aria-label="Lọc theo thương hiệu">
-            <span>Thương hiệu</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            <span class="misutech_chip_badge" id="filter_badge_brand" style="display: none;">0</span>
-        </button>
-
         <button type="button" class="misutech_chip_btn" data-open-modal="modal-sort" aria-label="Sắp xếp sản phẩm">
             <span>Sắp xếp</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
