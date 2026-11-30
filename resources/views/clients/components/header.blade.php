@@ -197,7 +197,75 @@
         </form>
     </div>
 
-    <div class="misutech_drawer_panel is-active" id="drawerPanelMenu">
+    <div class="misutech_drawer_tabs" role="tablist">
+        <button type="button" class="misutech_drawer_tab is-active" data-drawer-tab="categories" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+            <span>Danh mục sản phẩm</span>
+        </button>
+        <button type="button" class="misutech_drawer_tab" data-drawer-tab="menu" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span>Menu</span>
+        </button>
+    </div>
+
+    <div class="misutech_drawer_panel is-active" id="drawerPanelCategories">
+        @if(isset($allCategories) && $allCategories->isNotEmpty())
+            <ul class="misutech_drawer_tree">
+                @foreach($allCategories as $cat)
+                    @php $hasChildren = $cat->children && $cat->children->isNotEmpty(); @endphp
+                    <li class="misutech_drawer_item">
+                        <div class="misutech_drawer_item_head">
+                            <a href="{{ \App\Support\WpUrl::categoryUrl($cat->slug) }}" class="misutech_drawer_link">
+                                <span>{{ $cat->name }}</span>
+                            </a>
+                            @if($hasChildren)
+                                <button type="button" class="misutech_drawer_toggle" aria-label="Mở danh mục con {{ $cat->name }}">›</button>
+                            @endif
+                        </div>
+
+                        @if($hasChildren)
+                            <ul class="misutech_drawer_submenu" hidden>
+                                @foreach($cat->children as $child)
+                                    @php $hasGrand = $child->children && $child->children->isNotEmpty(); @endphp
+                                    <li class="misutech_drawer_subitem">
+                                        <div class="misutech_drawer_subhead">
+                                            <a href="{{ \App\Support\WpUrl::categoryUrl($child->slug) }}" class="misutech_drawer_sublink">
+                                                <span>{{ $child->name }}</span>
+                                            </a>
+                                            @if($hasGrand)
+                                                <button type="button" class="misutech_drawer_grandtoggle" aria-label="Mở nhóm {{ $child->name }}">›</button>
+                                            @endif
+                                        </div>
+
+                                        @if($hasGrand)
+                                            <ul class="misutech_drawer_grandmenu" hidden>
+                                                @foreach($child->children as $grand)
+                                                    <li>
+                                                        <a href="{{ \App\Support\WpUrl::categoryUrl($grand->slug) }}" class="misutech_drawer_grandlink">{{ $grand->name }}</a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
+
+    <div class="misutech_drawer_panel" id="drawerPanelMenu" hidden>
         <ul class="misutech_drawer_navlist">
             @if(isset($headerMenuItems) && $headerMenuItems->isNotEmpty())
                 @foreach($headerMenuItems as $navItem)
