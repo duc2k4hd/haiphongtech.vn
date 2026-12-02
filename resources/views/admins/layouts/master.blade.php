@@ -269,6 +269,14 @@
                     <li class="nav-label">Hệ Thống</li>
                     <li><a href="{{ route('admin.settings.index') }}" aria-expanded="false"><i class="mdi mdi-settings"></i><span class="nav-text">Cài đặt hệ thống</span></a></li>
                     <li><a href="{{ route('admin.sitemaps.index') }}" aria-expanded="false"><i class="mdi mdi-sitemap"></i><span class="nav-text">Cấu hình Sitemap</span></a></li>
+
+                    <li class="nav-label">Traffic &amp; KPI Nhân Sự</li>
+                    <li><a href="{{ route('admin.staff_tracking.dashboard') }}" aria-expanded="false"><i class="mdi mdi-chart-areaspline"></i><span class="nav-text">Dashboard KPI</span></a></li>
+                    <li><a href="{{ route('admin.staff_tracking.logs') }}" aria-expanded="false"><i class="mdi mdi-format-list-checks"></i><span class="nav-text">Nhật ký Traffic</span></a></li>
+                    <li><a href="{{ route('admin.staff_tracking.personnel') }}" aria-expanded="false"><i class="mdi mdi-account-group"></i><span class="nav-text">Nhân sự chạy Traffic</span></a></li>
+                    <li><a href="{{ route('admin.staff_tracking.assignments') }}" aria-expanded="false"><i class="mdi mdi-clipboard-check"></i><span class="nav-text">Phân công KPI</span></a></li>
+                    <li><a href="{{ route('admin.staff_tracking.payouts') }}" aria-expanded="false"><i class="mdi mdi-cash-multiple"></i><span class="nav-text">Tính tiền &amp; Chi trả</span></a></li>
+                    <li><a href="{{ route('admin.staff_tracking.settings') }}" aria-expanded="false"><i class="mdi mdi-tune"></i><span class="nav-text">Cài đặt Traffic</span></a></li>
                 </ul>
             </div>
         </div>

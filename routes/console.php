@@ -26,3 +26,12 @@ Schedule::command('products:import-csv', [
     ->everyMinute()
     ->withoutOverlapping(30)
     ->appendOutputTo(storage_path('logs/products-import-cron.log'));
+
+/**
+ * Cron Job Staff Tracking: kết chuyển payout lúc 00:05 hàng ngày (Asia/Ho_Chi_Minh).
+ */
+Schedule::command('staff-tracking:daily-payout')
+    ->dailyAt('00:05')
+    ->timezone('Asia/Ho_Chi_Minh')
+    ->withoutOverlapping(10)
+    ->appendOutputTo(storage_path('logs/staff-tracking-cron.log'));

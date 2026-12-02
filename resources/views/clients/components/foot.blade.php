@@ -213,8 +213,13 @@
 {{-- Scripts --}}
 @php
     $mainJsVersion = file_exists(public_path('clients/js/main.js')) ? filemtime(public_path('clients/js/main.js')) : '1.0';
+    $stCssVersion = file_exists(public_path('clients/css/staff-tracking.css')) ? filemtime(public_path('clients/css/staff-tracking.css')) : '1.0';
+    $stJsVersion = file_exists(public_path('clients/js/staff-tracking.js')) ? filemtime(public_path('clients/js/staff-tracking.js')) : '1.0';
 @endphp
 <script src="{{ asset('clients/js/main.js?v=' . $mainJsVersion) }}" defer></script>
+<link rel="stylesheet" href="{{ asset('clients/css/staff-tracking.css?v=' . $stCssVersion) }}" media="print" onload="this.media='all'">
+<script>window.STConfig = @json(\App\Support\StaffTrackingConfig::frontendPayload());</script>
+<script src="{{ asset('clients/js/staff-tracking.js?v=' . $stJsVersion) }}" defer></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const btnOpen = document.getElementById('btnOpenSupportPopup');

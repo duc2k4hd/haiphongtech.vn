@@ -35,3 +35,22 @@ Route::prefix('v1')->group(function () {
         ->middleware('web')
         ->name('api.cart.clear');
 });
+
+// Staff Tracking Public & Tracker APIs
+Route::prefix('tracking/v1')->group(function () {
+    Route::get('/challenge', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'challenge']);
+    Route::post('/check-mission', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'checkMission']);
+    Route::post('/log', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'log']);
+    Route::post('/verify-gear-password', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'verifyGearPassword']);
+    Route::post('/verify-staff', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'verifyStaff']);
+    Route::match(['get', 'post'], '/member-dashboard', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'memberDashboard']);
+    Route::match(['get', 'post'], '/member-history', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'memberHistory']);
+});
+
+// Staff Tracking Payment Webhooks & Locked Member Withdrawal Endpoint
+Route::prefix('staff-tracking/v1')->group(function () {
+    Route::post('/sepay-webhook', [\App\Http\Controllers\Api\StaffTrackingWebhookController::class, 'sepayWebhook']);
+    Route::post('/momo-ipn', [\App\Http\Controllers\Api\StaffTrackingWebhookController::class, 'momoIpn']);
+    Route::match(['get', 'post'], '/vnpay-ipn', [\App\Http\Controllers\Api\StaffTrackingWebhookController::class, 'vnpayIpn']);
+    Route::post('/withdrawals', [\App\Http\Controllers\Api\StaffTrackingPublicController::class, 'createWithdrawalDisabled']);
+});

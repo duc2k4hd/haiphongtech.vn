@@ -1,0 +1,246 @@
+.st_gear_btn {
+    position: fixed;
+    left: 16px;
+    bottom: 74px;
+    z-index: 9980;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e73be;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.st_gear_btn:hover {
+    background: #1e73be;
+    color: #ffffff;
+    transform: rotate(30deg);
+}
+
+.st_modal_backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 9990;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.st_modal_backdrop.is_open {
+    display: flex;
+}
+
+.st_modal_box {
+    width: min(720px, 100%);
+    max-height: 88vh;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: inherit;
+}
+
+.st_modal_box.st_modal_sm {
+    width: min(400px, 100%);
+}
+
+.st_modal_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: #1e73be;
+    color: #ffffff;
+}
+
+.st_modal_title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+}
+
+.st_modal_close {
+    background: rgba(255, 255, 255, 0.18);
+    border: 0;
+    color: #ffffff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.st_modal_body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    font-size: 13.5px;
+    color: #1e293b;
+}
+
+.st_form_group {
+    margin-bottom: 12px;
+}
+
+.st_form_label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+
+.st_input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13.5px;
+    box-sizing: border-box;
+}
+
+.st_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.st_btn_primary {
+    background: #1e73be;
+    color: #ffffff;
+}
+
+.st_btn_danger {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.st_btn_light {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.st_tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+}
+
+.st_tab_btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.st_tab_btn.is_active {
+    background: #e8f2fb;
+    color: #1e73be;
+    border-color: #bfdbfe;
+}
+
+.st_mission_card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: #ffffff;
+}
+
+.st_progress_bar {
+    width: 100%;
+    height: 7px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 6px 0;
+}
+
+.st_progress_fill {
+    height: 100%;
+    background: #1e73be;
+}
+
+.st_link_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12.5px;
+}
+
+.st_link_row.is_interacted {
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.st_toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 9999;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    max-width: calc(100vw - 32px);
+    text-align: center;
+}
+
+.st_confirm_btn_float {
+    position: fixed;
+    z-index: 9995;
+    background: #dc2626;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.4);
+    cursor: pointer;
+}
+
+.st_payout_cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.st_payout_card {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}

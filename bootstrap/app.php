@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Tin tưởng proxy (Cloudflare, Nginx, cPanel SSL reverse proxy) để nhận diện đúng HTTPS
         $middleware->trustProxies(at: '*');
+        $middleware->alias([
+            'staff_tracking.admin' => \App\Http\Middleware\EnsureStaffTrackingAdmin::class,
+        ]);
         $middleware->web(append: [
             \App\Http\Middleware\SeoHeadersAndMetaMiddleware::class,
             \App\Http\Middleware\StagingNoIndexMiddleware::class,

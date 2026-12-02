@@ -167,4 +167,71 @@ Route::middleware('auth:admin')->group(function () {
 
     // Sync
     Route::post('api/media/sync',           [\App\Http\Controllers\Admins\MediaController::class, 'apiSync'])->name('api.media.sync');
+
+    // =========================================================================
+    // Staff Tracking & KPI Management (2-Layer Admin Permission)
+    // =========================================================================
+    Route::middleware('staff_tracking.admin')->group(function () {
+        Route::prefix('staff-tracking')->name('staff_tracking.')->group(function () {
+            Route::get('dashboard', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'index'])->name('dashboard');
+            Route::get('logs', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'logsIndex'])->name('logs');
+            Route::get('logs/export-csv', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'exportCsv'])->name('logs.export_csv');
+            Route::get('personnel', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'index'])->name('personnel');
+            Route::get('personnel/export-csv', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'exportCsv'])->name('personnel.export_csv');
+            Route::get('assignments', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'index'])->name('assignments');
+            Route::get('assignments/{id}/export-csv', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'exportAssignmentCsv'])->name('assignments.export_csv');
+            Route::get('payouts', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'index'])->name('payouts');
+            Route::get('settings', [\App\Http\Controllers\Admins\StaffTracking\SettingController::class, 'index'])->name('settings');
+        });
+
+        Route::prefix('api/staff-tracking')->name('api.staff_tracking.')->group(function () {
+            // Dashboard & Logs
+            Route::get('kpi', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'apiKpiStats'])->name('kpi');
+            Route::get('logs', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'apiLogs'])->name('logs');
+            Route::get('logs/{id}/behavior', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'apiLogBehavior'])->name('logs.behavior');
+            Route::delete('logs/{id}', [\App\Http\Controllers\Admins\StaffTracking\DashboardController::class, 'apiDeleteLog'])->name('logs.destroy');
+
+            // Personnel
+            Route::get('personnel', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiList'])->name('personnel.list');
+            Route::get('personnel/bank-by-phone', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiBankByPhone'])->name('personnel.bank_by_phone');
+            Route::post('personnel', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiStore'])->name('personnel.store');
+            Route::put('personnel/{id}', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiUpdate'])->name('personnel.update');
+            Route::delete('personnel/{id}', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiDestroy'])->name('personnel.destroy');
+            Route::delete('personnel-class', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiDestroyClass'])->name('personnel.destroy_class');
+            Route::post('personnel/bulk-action', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiBulkAction'])->name('personnel.bulk');
+            Route::post('personnel/import', [\App\Http\Controllers\Admins\StaffTracking\PersonnelController::class, 'apiImport'])->name('personnel.import');
+
+            // Assignments & Round-Robin
+            Route::get('products/search', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiSearchProducts'])->name('products.search');
+            Route::get('assignments', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiList'])->name('assignments.list');
+            Route::post('assignments', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiStore'])->name('assignments.store');
+            Route::post('assignments/sync', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiSync'])->name('assignments.sync');
+            Route::put('assignments/{id}', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiUpdate'])->name('assignments.update');
+            Route::delete('assignments/{id}', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiDestroy'])->name('assignments.destroy');
+            Route::get('assignments/{id}/details', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiDetails'])->name('assignments.details');
+            Route::get('assignments/{id}/staff/{empCode}/details', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiStaffDetails'])->name('assignments.staff_details');
+            Route::post('assignments/{id}/staff/{empCode}/toggle-manual-day', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiToggleManualDay'])->name('assignments.toggle_manual');
+            Route::post('assignments/{id}/staff-setting', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiStaffSetting'])->name('assignments.staff_setting');
+            Route::get('assignments/{id}/export-data', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiExportData'])->name('assignments.export_data');
+            Route::get('assignments/{id}/round-robin-status', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiRoundRobinStatus'])->name('assignments.rr_status');
+            Route::post('assignments/{id}/round-robin-reset', [\App\Http\Controllers\Admins\StaffTracking\AssignmentController::class, 'apiRoundRobinReset'])->name('assignments.rr_reset');
+
+            // Payouts & Withdrawals
+            Route::get('payouts', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiList'])->name('payouts.list');
+            Route::post('payouts/recalculate', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiRecalculate'])->name('payouts.recalculate');
+            Route::post('payouts/{id}/pay', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiPay'])->name('payouts.pay');
+            Route::post('payouts/{id}/qr', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiGenerateQr'])->name('payouts.qr');
+            Route::post('payouts/{id}/expire-qr', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiExpireQr'])->name('payouts.expire_qr');
+            Route::get('payouts/{id}/status', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiStatus'])->name('payouts.status');
+            Route::post('assignments/{id}/pay-all', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiPayAll'])->name('assignments.pay_all');
+            Route::post('assignments/{id}/pay-phone-group', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiPayPhoneGroup'])->name('assignments.pay_phone_group');
+            Route::get('withdrawals', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiWithdrawalsList'])->name('withdrawals.list');
+            Route::post('withdrawals/{id}/transition', [\App\Http\Controllers\Admins\StaffTracking\PayoutController::class, 'apiWithdrawalTransition'])->name('withdrawals.transition');
+
+            // Settings
+            Route::get('settings', [\App\Http\Controllers\Admins\StaffTracking\SettingController::class, 'apiGet'])->name('settings.get');
+            Route::post('settings', [\App\Http\Controllers\Admins\StaffTracking\SettingController::class, 'apiSave'])->name('settings.save');
+            Route::post('settings/test/{gateway}', [\App\Http\Controllers\Admins\StaffTracking\SettingController::class, 'apiTestConnection'])->name('settings.test');
+        });
+    });
 });
